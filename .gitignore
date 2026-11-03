@@ -1,8 +1,10 @@
 __pycache__/
-*.pyc
+*.py[cod]
 .venv/
 .env
 .pytest_cache/
+.tox/
+.nox/
 .coverage
 .coverage.*
 htmlcov/
@@ -10,6 +12,15 @@ htmlcov/
 .ruff_cache/
 .hypothesis/
 *.log
+
+# Build and packaging artifacts
+build/
+dist/
+*.egg-info/
+
+# Local operating-system files
+.DS_Store
+Thumbs.db
 
 # Generated modernization analysis artifacts
 .github/modernize/

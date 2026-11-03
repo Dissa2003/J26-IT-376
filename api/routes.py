@@ -20,6 +20,10 @@ from src.policy_verifier.cache import LocalRuleCache
 from src.policy_verifier.parser import PolicyParser, UnsupportedPolicyError, _canonical
 from src.policy_verifier.pipeline import VerificationPipeline
 from src.policy_verifier.request_cache import RequestDecisionCache, cache_key
+from src.policy_verifier.lark_parser import PolicyDSLError, parse_rules, pretty
+from src.policy_verifier.rule_compiler import compile_ruleset
+from src.policy_verifier.rule_store import EntailmentDecision, VersionedRuleCache
+from src.policy_verifier.static_checks import StaticCheckReport, StaticPolicyChecker
 
 log = logging.getLogger(__name__)
 app = FastAPI(title="Policy Verification Engine API")
@@ -35,6 +39,12 @@ request_cache = RequestDecisionCache.from_url(
     else os.environ.get("POLICY_REDIS_URL", "redis://localhost:6379/0")
 )
 verification_records: list[VerificationReport] = []
+# Versioned cache of statically verified DSL rule sets. POLICY_RULE_CACHE_PATH
+# makes published versions survive a restart.
+versioned_rule_cache = VersionedRuleCache(
+    persist_path=os.environ.get("POLICY_RULE_CACHE_PATH") or None
+)
+static_checker = StaticPolicyChecker()
 
 
 class PolicyTextRequest(BaseModel):
@@ -298,6 +308,143 @@ def list_conflicts():
                 seen.add(key)
                 conflicts.append(conflict)
     return conflicts
+
+
+# --- Attribute rule DSL (Lark grammar, FOL/LTLf, static checks, versioned cache) ---
+
+MAX_DSL_CHARS = 200_000
+
+
+class RuleDSLRequest(BaseModel):
+    dsl: str = Field(min_length=1, max_length=MAX_DSL_CHARS)
+
+
+class RuleVerifyRequest(RuleDSLRequest):
+    baseline_dsl: str | None = Field(default=None, max_length=MAX_DSL_CHARS)
+    use_active_baseline: bool = False
+
+
+class RulePublishRequest(RuleDSLRequest):
+    note: str = Field(default="", max_length=200)
+
+
+class RuleCheckRequest(BaseModel):
+    facts: dict[str, object]
+    history: list[dict[str, object]] = Field(default_factory=list, max_length=256)
+
+
+def _parse_dsl(text: str):
+    try:
+        return parse_rules(text)
+    except PolicyDSLError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={
+                "code": "policy_dsl_error",
+                "message": str(exc),
+                "line": exc.line,
+                "column": exc.column,
+            },
+        ) from exc
+
+
+def _static_check(rules, baseline):
+    try:
+        return static_checker.check(rules, baseline)
+    except PolicyDSLError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={"code": "policy_type_error", "message": str(exc)},
+        ) from exc
+
+
+@router.post("/api/v1/rules/compile")
+def compile_rules(request: RuleDSLRequest):
+    rules = _parse_dsl(request.dsl)
+    try:
+        schema, compiled = compile_ruleset(rules)
+    except PolicyDSLError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={"code": "policy_type_error", "message": str(exc)},
+        ) from exc
+    return {
+        "rules": [
+            {
+                "rule_id": item.rule.rule_id,
+                "effect": item.rule.effect.value,
+                "override_eligible": item.rule.override_eligible,
+                "approved_widening": item.rule.approved_widening,
+                "window": item.rule.window,
+                "attributes": list(item.attributes),
+                "fol": item.fol,
+                "ltlf": item.ltlf,
+                "canonical_dsl": item.canonical_dsl,
+            }
+            for item in compiled
+        ],
+        "attribute_schema": {
+            name: {"type": spec.type.value, "source": spec.source}
+            for name, spec in sorted(schema.items())
+        },
+        "round_trip_ok": parse_rules(pretty(rules)) == rules,
+    }
+
+
+@router.post("/api/v1/rules/verify", response_model=StaticCheckReport)
+@router.post("/verify/policy", response_model=StaticCheckReport)
+def verify_rules(request: RuleVerifyRequest):
+    rules = _parse_dsl(request.dsl)
+    baseline = None
+    if request.baseline_dsl is not None:
+        baseline = _parse_dsl(request.baseline_dsl)
+    elif request.use_active_baseline:
+        active = versioned_rule_cache.active()
+        baseline = active.rules if active else None
+    return _static_check(rules, baseline)
+
+
+@router.post("/api/v1/rules/publish")
+def publish_rules(request: RulePublishRequest):
+    """Verify against the active version (for widening) and publish if nothing blocks."""
+    rules = _parse_dsl(request.dsl)
+    active = versioned_rule_cache.active()
+    report = _static_check(rules, active.rules if active else None)
+    if not report.passed:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"message": "Rule set has blocking findings", "report": report.model_dump()},
+        )
+    snapshot = versioned_rule_cache.publish(rules, report, note=request.note)
+    return {"published": snapshot.metadata(), "report": report.model_dump()}
+
+
+@router.get("/api/v1/rule-cache/active")
+def active_rule_set(include_smt2: bool = True):
+    snapshot = versioned_rule_cache.active()
+    if snapshot is None:
+        raise HTTPException(status_code=404, detail="No rule set has been published")
+    return snapshot.to_payload(include_smt2=include_smt2)
+
+
+@router.get("/api/v1/rule-cache/versions")
+def rule_set_versions():
+    return versioned_rule_cache.versions()
+
+
+@router.post("/api/v1/rule-cache/rollback/{version}")
+def rollback_rule_set(version: int):
+    try:
+        snapshot = versioned_rule_cache.rollback(version)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=f"Unknown version {version}") from exc
+    return snapshot.metadata()
+
+
+@router.post("/api/v1/rules/check-request", response_model=EntailmentDecision)
+def check_request_against_rules(request: RuleCheckRequest):
+    """Dry-run the runtime entailment query against the active rule set."""
+    return versioned_rule_cache.decide(request.facts, request.history)
 
 
 app.include_router(router)

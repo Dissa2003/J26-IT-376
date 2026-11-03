@@ -41,7 +41,7 @@ class HybridCircuitBreaker:
     def __init__(
         self,
         verifier: RuntimeLTLVerifier | None = None,
-        *,
+        *, 
         failure_threshold: int = 3,
         recovery_timeout_ms: float = 1000.0,
         max_latency_ms: float = 25.0,

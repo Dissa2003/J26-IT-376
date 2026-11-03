@@ -17,10 +17,21 @@ from .models import (
 )
 
 
+# Offline verification budget per solver call; a timeout yields UNKNOWN, which
+# every caller already treats as "not established".
+DEFAULT_SOLVER_TIMEOUT_MS = 2000
+
+
+def bounded_solver(timeout_ms: int = DEFAULT_SOLVER_TIMEOUT_MS) -> z3.Solver:
+    solver = z3.Solver()
+    solver.set("timeout", timeout_ms)
+    return solver
+
+
 class PolicyVerificationEngine:
     """Z3 adapter; parsing and the explicit calculus remain separate."""
 
-    def __init__(self, solver_factory: Callable[[], z3.Solver] = z3.Solver) -> None:
+    def __init__(self, solver_factory: Callable[[], z3.Solver] = bounded_solver) -> None:
         self._solver_factory = solver_factory
 
     def check_consistency(

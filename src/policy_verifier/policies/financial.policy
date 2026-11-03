@@ -1,0 +1,31 @@
+# Financial API rules (research doc, Section 6.3).
+# Checked in CI by: python -m src.policy_verifier.ci_check src/policy_verifier/policies
+
+# Worked example R_checkout: a VIP enterprise customer's checkout may be
+# released from an AI block, but only at a per-principal rate of at most
+# 20 rps and a bounded body. A stolen-token flood (900 rps) is not entailed.
+rule checkout_vip [override_eligible]:
+    allow if principal_role == "enterprise_customer"
+        and account_tier == "VIP_PREMIUM"
+        and method == "POST"
+        and route_template == "/api/v2/financial/orders/checkout"
+        and auth_valid
+        and subtotal_amount <= 5000
+        and principal_rate_rps <= 20
+        and body_bytes <= 65536;
+
+# Payroll batches are large and bursty but come from one finance principal.
+rule payroll_batch [override_eligible]:
+    allow if principal_role == "payroll_service"
+        and method == "POST"
+        and route_template == "/api/v2/payroll/batches"
+        and auth_valid
+        and principal_rate_rps <= 5
+        and body_bytes <= 1048576
+        and max_depth <= 8;
+
+# Multi-step rule (LTLf over a bounded session window): a refund must be
+# preceded by a completed order in the same session.
+rule refund_requires_completed_order [window=50]:
+    deny if route_template == "/api/v2/financial/refunds"
+        and not once(route_template == "/api/v2/financial/orders/complete");
