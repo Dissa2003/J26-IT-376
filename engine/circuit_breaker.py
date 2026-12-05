@@ -1,10 +1,29 @@
-"""Hybrid runtime verification and deterministic safety fallback."""
+"""Entailment-based override and deterministic safety fallback (research doc, Section 7.4).
+
+Decision table (``y`` is the AI score, ``theta`` the anomaly threshold):
+
+=========  =======================  ==============================================
+y          Z3 result                Action
+=========  =======================  ==============================================
+y < theta  explicit deny entailed   BLOCK
+y < theta  anything else            ALLOW (the AI decision)
+y >= theta Allow entailed           ALLOW, override (eligible rules only)
+y >= theta not entailed             BLOCK, the AI decision stands
+any        unknown, error, slow,    the AI decision stands
+           y_status != PRESENT
+=========  =======================  ==============================================
+
+An override only ever relaxes an AI block, and only on a proof completed within
+the latency budget. While the circuit is open Z3 is skipped, so the AI decision
+stands; the circuit never fails open.
+"""
 
 from __future__ import annotations
 
-import time
 import logging
-from collections.abc import Iterable, Mapping
+import threading
+import time
+from collections.abc import Mapping, Sequence
 from enum import Enum
 from typing import Any
 
@@ -16,6 +35,8 @@ from .verifier import RuntimeLTLVerifier, RuntimeVerificationResult
 
 log = logging.getLogger("engine.circuit_breaker")
 
+DEFAULT_MAX_LATENCY_MS = 5.0
+
 
 class CircuitState(str, Enum):
     CLOSED = "CLOSED"
@@ -24,15 +45,16 @@ class CircuitState(str, Enum):
 
 
 class HybridDecisionResult(BaseModel):
-    """Final decision after combining AI scoring and formal verification."""
+    """Final decision after combining the AI score and formal verification."""
 
     model_config = ConfigDict(frozen=True)
 
-    label: Label
-    decision: str = Field(pattern="^(ALLOW|BLOCK|FALLBACK)$")
+    label: Label | None
+    decision: str = Field(pattern="^(ALLOW|BLOCK|DEFER_TO_AI)$")
+    ai_decision: str = Field(pattern="^(ALLOW|BLOCK|UNAVAILABLE)$")
     override_applied: bool
     override_reason: str
-    verification: RuntimeVerificationResult
+    verification: RuntimeVerificationResult | None = None
 
 
 class HybridCircuitBreaker:
@@ -41,10 +63,10 @@ class HybridCircuitBreaker:
     def __init__(
         self,
         verifier: RuntimeLTLVerifier | None = None,
-        *, 
+        *,
         failure_threshold: int = 3,
         recovery_timeout_ms: float = 1000.0,
-        max_latency_ms: float = 25.0,
+        max_latency_ms: float = DEFAULT_MAX_LATENCY_MS,
     ) -> None:
         if failure_threshold < 1:
             raise ValueError("failure_threshold must be at least 1")
@@ -57,167 +79,176 @@ class HybridCircuitBreaker:
         self.state = CircuitState.CLOSED
         self.failure_count = 0
         self._opened_at_ms: float | None = None
+        self._probe_in_flight = False
+        self._lock = threading.Lock()
 
         self.total_evaluations = 0
-        self.z3_sat_count = 0
-        self.z3_unsat_count = 0
+        self.entailed_count = 0
+        self.not_entailed_count = 0
+        self.deny_count = 0
         self.timeout_count = 0
         self.fast_path_count = 0
         self.overrides_applied = 0
 
+    def _admit(self) -> bool:
+        """Whether this request may reach Z3; an open circuit admits one recovery probe."""
+        with self._lock:
+            self.total_evaluations += 1
+            if self.state is CircuitState.CLOSED:
+                return True
+            now_ms = time.perf_counter() * 1000
+            if self.state is CircuitState.OPEN:
+                if self._opened_at_ms is not None and now_ms - self._opened_at_ms < self.recovery_timeout_ms:
+                    self.fast_path_count += 1
+                    return False
+                self.state = CircuitState.HALF_OPEN
+                self._probe_in_flight = True
+                return True
+            if self._probe_in_flight:
+                self.fast_path_count += 1
+                return False
+            self._probe_in_flight = True
+            return True
+
     def verify(
         self,
         event_id: str,
-        context: Mapping[str, Any] | None = None,
-        custom_constraints: Iterable[str] | None = None,
-        **context_values: Any,
+        facts: Mapping[str, Any] | None = None,
+        history: Sequence[Mapping[str, Any]] = (),
     ) -> RuntimeVerificationResult:
-        """Run formal verification or the circuit-open deterministic fast path."""
-        self.total_evaluations += 1
-        now_ms = time.perf_counter() * 1000
-
-        if self.state is CircuitState.OPEN:
-            if self._opened_at_ms is None or (
-                now_ms - self._opened_at_ms < self.recovery_timeout_ms
-            ):
-                self.fast_path_count += 1
-                return self._fast_path_result(event_id)
-            self.state = CircuitState.HALF_OPEN
-
+        """Run formal verification, or report the circuit-open fallback without calling Z3."""
+        if not self._admit():
+            return self._fallback(event_id, "Circuit breaker open; the AI decision stands")
         try:
-            result = self.verifier.verify(
-                event_id,
-                context,
-                custom_constraints,
-                **context_values,
-            )
-        except Exception as exc:
+            result = self.verifier.verify(event_id, facts, history)
+        except Exception as exc:  # any verifier failure must fall back to the AI decision
             log.exception("Runtime verification failed; using circuit fallback")
-            return self._verification_failure(event_id, f"Verifier error: {exc}")
+            self._record_failure()
+            return self._fallback(event_id, f"Verifier error: {type(exc).__name__}")
 
-        if result.z3_status == "SAT":
-            self.z3_sat_count += 1
-        elif result.z3_status == "UNSAT":
-            self.z3_unsat_count += 1
-
-        is_timeout = (
-            result.z3_status == "UNKNOWN"
-            or result.execution_time_ms > self.max_latency_ms
-        )
-        if is_timeout:
-            return self._verification_failure(
+        if result.entailment == "UNKNOWN":
+            self._record_failure()
+            return result
+        if result.execution_time_ms > self.max_latency_ms:
+            self._record_failure()
+            return self._fallback(
                 event_id,
-                result.proof_summary or "Z3 verification exceeded the latency SLA",
-                result if result.z3_status == "UNKNOWN" else None,
+                f"Verification took {result.execution_time_ms:.2f} ms, over the "
+                f"{self.max_latency_ms:g} ms budget; no override",
+                result,
             )
-
-        if self.state is CircuitState.HALF_OPEN:
-            self._close()
-        else:
-            self.failure_count = 0
+        self._record_success()
+        with self._lock:
+            if result.entailment == "ALLOW_ENTAILED":
+                self.entailed_count += 1
+            elif result.entailment == "DENY_ENTAILED":
+                self.deny_count += 1
+            elif result.entailment == "NOT_ENTAILED":
+                self.not_entailed_count += 1
         return result
 
     def evaluate_hybrid_decision(
         self,
         event_id: str,
-        score: float,
+        score: float | None,
         anomaly_threshold: float,
-        context: Mapping[str, Any] | None = None,
-        custom_constraints: Iterable[str] | None = None,
-        **context_values: Any,
+        facts: Mapping[str, Any] | None = None,
+        history: Sequence[Mapping[str, Any]] = (),
+        y_status: str = "PRESENT",
     ) -> HybridDecisionResult:
-        """Apply formal safety overrides while preserving the AI fast path."""
-        ai_label = Label.ANOMALY if score >= anomaly_threshold else Label.NORMAL
-        verification = self.verify(
-            event_id,
-            context,
-            custom_constraints,
-            **context_values,
-        )
+        """Apply the decision table above."""
+        ai_blocks = score is not None and score >= anomaly_threshold
+        ai_decision = "UNAVAILABLE" if score is None else ("BLOCK" if ai_blocks else "ALLOW")
 
-        if verification.decision == "ALLOW" and verification.z3_status == "SAT":
-            if ai_label is Label.ANOMALY:
-                self.overrides_applied += 1
-                return HybridDecisionResult(
-                    label=Label.NORMAL,
-                    decision="ALLOW",
-                    override_applied=True,
-                    override_reason="z3_formal_allow_override",
-                    verification=verification,
-                )
+        if score is None or y_status != "PRESENT":
+            # No fused score: nothing may be overridden. A score known to the
+            # caller (for example one that arrived late) is still the AI's decision.
             return HybridDecisionResult(
-                label=ai_label,
-                decision="ALLOW",
+                label=None if score is None else (Label.ANOMALY if ai_blocks else Label.NORMAL),
+                decision="DEFER_TO_AI" if score is None else ai_decision,
+                ai_decision=ai_decision,
                 override_applied=False,
-                override_reason="none",
-                verification=verification,
+                override_reason=f"y_status_{y_status.lower()}",
             )
 
-        if verification.decision == "BLOCK" and verification.z3_status == "UNSAT":
-            if ai_label is Label.NORMAL:
-                self.overrides_applied += 1
-                return HybridDecisionResult(
-                    label=Label.ANOMALY,
-                    decision="BLOCK",
-                    override_applied=True,
-                    override_reason="z3_formal_block_override",
-                    verification=verification,
-                )
-            return HybridDecisionResult(
-                label=ai_label,
-                decision="BLOCK",
-                override_applied=False,
-                override_reason="none",
-                verification=verification,
-            )
+        verification = self.verify(event_id, facts, history)
+        entailment = verification.entailment
 
-        self.fast_path_count += 1
+        if not ai_blocks:
+            if entailment == "DENY_ENTAILED":
+                self.overrides_applied += 1
+                return self._result("BLOCK", ai_decision, True, "explicit_policy_deny", verification)
+            return self._result("ALLOW", ai_decision, False, "ai_below_threshold", verification)
+
+        if entailment == "ALLOW_ENTAILED" and verification.override_permitted:
+            self.overrides_applied += 1
+            return self._result("ALLOW", ai_decision, True, "z3_formal_allow_override", verification)
+        reason = {
+            "ALLOW_ENTAILED": "entailed_by_ineligible_rule",
+            "DENY_ENTAILED": "explicit_policy_deny",
+            "NOT_ENTAILED": "not_entailed",
+        }.get(entailment, "circuit_breaker_fast_path" if entailment == "CIRCUIT_OPEN" else f"no_proof_{entailment.lower()}")
+        return self._result("BLOCK", ai_decision, False, reason, verification)
+
+    @staticmethod
+    def _result(
+        decision: str,
+        ai_decision: str,
+        override: bool,
+        reason: str,
+        verification: RuntimeVerificationResult,
+    ) -> HybridDecisionResult:
         return HybridDecisionResult(
-            label=ai_label,
-            decision="ALLOW" if ai_label is Label.NORMAL else "BLOCK",
-            override_applied=False,
-            override_reason="circuit_breaker_fast_path",
+            label=Label.NORMAL if decision == "ALLOW" else Label.ANOMALY,
+            decision=decision,
+            ai_decision=ai_decision,
+            override_applied=override,
+            override_reason=reason,
             verification=verification,
         )
 
-    def _verification_failure(
-        self,
-        event_id: str,
-        summary: str,
-        result: RuntimeVerificationResult | None = None,
-    ) -> RuntimeVerificationResult:
-        self.timeout_count += 1
-        self.failure_count += 1
-        if self.state is CircuitState.HALF_OPEN or self.failure_count >= self.failure_threshold:
-            self._open()
-        if result is not None and result.z3_status == "UNKNOWN":
-            return result
-        elapsed = result.execution_time_ms if result else 0.0
-        return RuntimeVerificationResult(
-            event_id=event_id,
-            z3_status="UNKNOWN",
-            decision="FALLBACK",
-            violated_rules=[],
-            proof_summary=summary,
-            execution_time_ms=elapsed,
-        )
+    def _record_failure(self) -> None:
+        with self._lock:
+            self.timeout_count += 1
+            self.failure_count += 1
+            self._probe_in_flight = False
+            if self.state is CircuitState.HALF_OPEN or self.failure_count >= self.failure_threshold:
+                self.state = CircuitState.OPEN
+                self._opened_at_ms = time.perf_counter() * 1000
 
-    def _open(self) -> None:
-        self.state = CircuitState.OPEN
-        self._opened_at_ms = time.perf_counter() * 1000
-
-    def _close(self) -> None:
-        self.state = CircuitState.CLOSED
-        self.failure_count = 0
-        self._opened_at_ms = None
+    def _record_success(self) -> None:
+        with self._lock:
+            self._probe_in_flight = False
+            self.state = CircuitState.CLOSED
+            self.failure_count = 0
+            self._opened_at_ms = None
 
     @staticmethod
-    def _fast_path_result(event_id: str) -> RuntimeVerificationResult:
+    def _fallback(
+        event_id: str, summary: str, measured: RuntimeVerificationResult | None = None
+    ) -> RuntimeVerificationResult:
         return RuntimeVerificationResult(
             event_id=event_id,
             z3_status="UNKNOWN",
             decision="FALLBACK",
-            violated_rules=[],
-            proof_summary="Circuit breaker open; deterministic AI threshold fast path",
-            execution_time_ms=0.0,
+            entailment="CIRCUIT_OPEN" if measured is None and summary.startswith("Circuit") else "UNKNOWN",
+            rule_version=measured.rule_version if measured else None,
+            ruleset_hash=measured.ruleset_hash if measured else None,
+            proof_summary=summary,
+            execution_time_ms=measured.execution_time_ms if measured else 0.0,
         )
+
+    def status(self) -> dict[str, Any]:
+        return {
+            "state": self.state,
+            "failure_count": self.failure_count,
+            "total_evaluations": self.total_evaluations,
+            "entailed_count": self.entailed_count,
+            "not_entailed_count": self.not_entailed_count,
+            "deny_count": self.deny_count,
+            "timeout_count": self.timeout_count,
+            "fast_path_count": self.fast_path_count,
+            "overrides_applied": self.overrides_applied,
+            "max_latency_ms": self.max_latency_ms,
+            "rule_version": self.verifier.rule_version,
+        }

@@ -1,6 +1,8 @@
 from fastapi.testclient import TestClient
 
 from api_gateway.app import create_app
+from api_gateway.jwt_verify import sign_hs256
+from shared_contracts.config import get_settings
 from shared_contracts.interfaces import Notifier
 
 
@@ -41,10 +43,7 @@ def test_gateway_cors_headers():
 
 
 def test_gateway_role_escalation_rejected():
-    import base64, json
-    header_b64 = base64.urlsafe_b64encode(b'{"alg":"none","typ":"JWT"}').decode().rstrip("=")
-    payload_b64 = base64.urlsafe_b64encode(b'{"sub":"user123","role":"user"}').decode().rstrip("=")
-    jwt_token = f"{header_b64}.{payload_b64}.fake_sig"
+    jwt_token = sign_hs256({"sub": "user123", "role": "user"}, get_settings().jwt_secret)
 
     c = TestClient(create_app(Capture()))
     # Normal user token claiming admin role should be rejected with 403

@@ -7,7 +7,7 @@ ELIGIBLE = """
 rule checkout_vip [override_eligible]:
     allow if principal_role == "enterprise_customer" and method == "POST"
         and route_template == "/checkout" and auth_valid
-        and principal_rate_rps <= 20 and body_bytes <= 65536;
+        and principal_rate_rps <= 20 and body_bytes <= 65536 and injection_signals == 0;
 """
 
 
@@ -49,7 +49,7 @@ def test_rule_fully_inside_an_opposite_rule_is_shadowed():
     report = check(
         ELIGIBLE
         + 'rule deny_one: deny if principal_role == "enterprise_customer" and route_template == "/checkout" '
-        'and method == "POST" and auth_valid and principal_rate_rps == 3 and body_bytes == 10;'
+        'and method == "POST" and auth_valid and principal_rate_rps == 3 and body_bytes == 10 and injection_signals == 0;'
     )
     assert ("shadowed", ("deny_one", "checkout_vip")) in categories(report)
     assert not report.passed
@@ -59,7 +59,7 @@ def test_same_effect_subsumption_is_only_a_warning():
     report = check(
         ELIGIBLE
         + 'rule narrower: allow if route_template == "/checkout" and principal_role == "enterprise_customer" '
-        'and method == "POST" and auth_valid and principal_rate_rps <= 5 and body_bytes <= 10;'
+        'and method == "POST" and auth_valid and principal_rate_rps <= 5 and body_bytes <= 10 and injection_signals == 0;'
     )
     assert report.passed
     assert ("redundant", ("narrower", "checkout_vip")) in categories(report)
@@ -110,9 +110,13 @@ def test_temporal_overlap_is_found_through_history():
         ('method == "POST" and route_template == "/c" and principal_rate_rps <= 9 and body_bytes <= 9', "auth_valid"),
         ('method == "POST" and route_template == "/c" and auth_valid and body_bytes <= 9 '
          "and (principal_rate_rps <= 9 or principal_role == \"x\")", "per-principal rate"),
+        ('method == "POST" and route_template == "/c" and auth_valid and principal_rate_rps <= 9 '
+         "and body_bytes <= 9", "injection signals"),
     ],
 )
 def test_override_eligibility_lint(condition, missing):
+    if missing != "injection signals":
+        condition += " and injection_signals == 0"
     report = check(f"rule r [override_eligible]: allow if {condition};")
     (finding,) = [f for f in report.findings if f.category == "override_ineligible"]
     assert missing in finding.message
@@ -122,6 +126,7 @@ def test_override_eligibility_lint(condition, missing):
 def test_lint_accepts_bounds_and_pins_that_are_not_top_level_conjuncts():
     report = check(
         'rule r [override_eligible]: allow if (method == "POST" and route_template == "/c") and auth_valid '
+        "and injection_signals <= 0 "
         "and ((principal_rate_rps <= 9 and body_bytes <= 9) or (principal_rate_rps <= 3 and body_bytes <= 99));"
     )
     assert report.passed, report.findings

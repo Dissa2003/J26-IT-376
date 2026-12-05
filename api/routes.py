@@ -2,6 +2,7 @@ import difflib
 import logging
 import os
 import uuid
+from pathlib import Path
 
 from fastapi import APIRouter, FastAPI, HTTPException, status
 from typing import List
@@ -20,13 +21,27 @@ from src.policy_verifier.cache import LocalRuleCache
 from src.policy_verifier.parser import PolicyParser, UnsupportedPolicyError, _canonical
 from src.policy_verifier.pipeline import VerificationPipeline
 from src.policy_verifier.request_cache import RequestDecisionCache, cache_key
+from src.policy_verifier.ci_check import load_ruleset, policy_files
 from src.policy_verifier.lark_parser import PolicyDSLError, parse_rules, pretty
 from src.policy_verifier.rule_compiler import compile_ruleset
 from src.policy_verifier.rule_store import EntailmentDecision, VersionedRuleCache
 from src.policy_verifier.static_checks import StaticCheckReport, StaticPolicyChecker
 
 log = logging.getLogger(__name__)
-app = FastAPI(title="Policy Verification Engine API")
+
+
+def _bootstrap_rules() -> None:
+    """Publish the policy repository at startup when POLICY_BOOTSTRAP_DIR is set."""
+    directory = os.environ.get("POLICY_BOOTSTRAP_DIR")
+    if not directory or versioned_rule_cache.active() is not None:
+        return
+    rules = load_ruleset(
+        [(str(f), f.read_text(encoding="utf-8")) for f in policy_files([Path(directory)])]
+    )
+    versioned_rule_cache.publish(rules, static_checker.check(rules), note="bootstrap")
+
+
+app = FastAPI(title="Policy Verification Engine API", on_startup=[_bootstrap_rules])
 router = APIRouter()
 pipeline = VerificationPipeline()
 conflict_detector = ConflictDetector()
@@ -425,6 +440,17 @@ def active_rule_set(include_smt2: bool = True):
     if snapshot is None:
         raise HTTPException(status_code=404, detail="No rule set has been published")
     return snapshot.to_payload(include_smt2=include_smt2)
+
+
+@router.get("/api/v1/rule-cache/bundle")
+def active_rule_bundle(since_version: int | None = None):
+    """The active rule set as C4 loads it; ``since_version`` makes polling cheap."""
+    snapshot = versioned_rule_cache.active()
+    if snapshot is None:
+        raise HTTPException(status_code=404, detail="No rule set has been published")
+    if since_version is not None and snapshot.version <= since_version:
+        return {"version": snapshot.version, "changed": False}
+    return {"version": snapshot.version, "changed": True, "bundle": snapshot.bundle.model_dump()}
 
 
 @router.get("/api/v1/rule-cache/versions")

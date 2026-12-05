@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from shared_contracts.interfaces import InferenceModel, PredictionService
@@ -31,7 +31,7 @@ class ThresholdPredictionService(PredictionService):
 
 
 class HybridVerificationService(PredictionService):
-    """Combine model scoring with runtime formal verification."""
+    """Combine an AI score with runtime formal verification."""
 
     def __init__(
         self,
@@ -51,12 +51,12 @@ class HybridVerificationService(PredictionService):
         decision = self.evaluate_runtime(
             event_id=features.event_id,
             score=score,
-            features=features.features,
+            facts=features.features,
         )
         return Prediction(
             event_id=features.event_id,
             score=score,
-            label=decision.label,
+            label=decision.label or Label.ANOMALY,
             threshold=self._threshold,
             model_version=self._version,
         )
@@ -64,67 +64,16 @@ class HybridVerificationService(PredictionService):
     def evaluate_runtime(
         self,
         event_id: str,
-        score: float,
-        features: Mapping[str, float] | None = None,
-        unified_context_vector: list[float] | None = None,
-        threat_score: float | None = None,
-        metadata: Mapping[str, Any] | None = None,
-        policy_rules: Iterable[Any] | None = None,
+        score: float | None,
+        facts: Mapping[str, Any] | None = None,
+        history: Sequence[Mapping[str, Any]] = (),
+        y_status: str = "PRESENT",
     ) -> HybridDecisionResult:
-        context: dict[str, Any] = dict(features or {})
-        vector = unified_context_vector
-        if vector is not None:
-            if not vector:
-                raise ValueError("unified_context_vector must contain threat_score")
-            context["threat_score"] = (
-                threat_score if threat_score is not None else vector[0]
-            )
-            context.update(
-                {f"context_{index}": value for index, value in enumerate(vector[1:], 1)}
-            )
-            context["unified_context_vector"] = vector
-        elif threat_score is not None:
-            context["threat_score"] = threat_score
-        if metadata:
-            context.update(metadata)
-
-        constraints = self._policy_constraints(context, policy_rules)
         return self.circuit_breaker.evaluate_hybrid_decision(
             event_id,
             score,
             self._threshold,
-            context,
-            constraints,
+            facts,
+            history,
+            y_status,
         )
-
-    @staticmethod
-    def _policy_constraints(
-        context: Mapping[str, Any], policy_rules: Iterable[Any] | None
-    ) -> list[str]:
-        constraints: list[str] = []
-        if policy_rules is None:
-            return constraints
-        role = str(context.get("role", "")).lower()
-        action = str(context.get("action", "")).lower()
-        resource = str(context.get("resource", "")).lower()
-        for rule in policy_rules:
-            value = rule.model_dump() if hasattr(rule, "model_dump") else rule
-            if not isinstance(value, Mapping):
-                raise TypeError("policy_rules must contain mappings or policy models")
-            subject = str(value.get("subject", "")).lower()
-            rule_action = str(value.get("action", "")).lower()
-            rule_resource = str(value.get("resource", "")).lower()
-            matches = (
-                (not subject or subject in {"everyone", role})
-                and (not rule_action or rule_action == action)
-                and (not rule_resource or rule_resource == resource)
-            )
-            effect = str(value.get("effect", "")).lower()
-            if matches and effect.endswith("deny"):
-                constraints.append("False")
-            elif rule_action and subject and subject not in {"everyone", "*"}:
-                if effect.endswith("deny"):
-                    constraints.append(
-                        f"z3.Not(z3.And(role == z3.StringVal('{subject}'), action == z3.StringVal('{rule_action}')))"
-                    )
-        return constraints

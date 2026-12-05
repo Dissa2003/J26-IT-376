@@ -10,3 +10,8 @@ pytest>=8.0
 z3-solver>=4.12.0
 pymongo>=4.0.0
 lark>=1.2,<2
+numpy>=1.26
+
+# Envoy external processing (api_gateway/ext_proc.py)
+grpcio>=1.60
+xds-protos>=1.60

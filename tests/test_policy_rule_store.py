@@ -1,4 +1,7 @@
+import gc
 import random
+import threading
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 import z3
@@ -19,6 +22,8 @@ VIP_CHECKOUT = {
     "auth_valid": True,
     "principal_rate_rps": 4,
     "endpoint_rate_rps": 3850,
+    "injection_signals": 0,
+    "suspicious_chars": 0,
     "numeric_fields": {"subtotal_amount": 1450.75},
     "structure": {"body_bytes": 912, "max_depth": 3},
 }
@@ -155,12 +160,14 @@ def test_smt2_export_loads_in_z3(cache):
         z3.Real("subtotal_amount") == z3.RealVal("1450.75"),
         z3.Int("principal_rate_rps") == 4,
         z3.Int("body_bytes") == 912,
+        z3.Int("injection_signals") == 0,
+        z3.Int("suspicious_chars") == 0,
     ]
     solver.add(*facts, z3.Not(allow))
     assert solver.check() == z3.unsat
     payload = snapshot.to_payload()
     assert payload["attribute_sorts"]["principal_rate_rps"] == "int"
-    assert payload["override_eligible_rule_ids"] == ["checkout_vip", "payroll_batch"]
+    assert payload["override_eligible_rule_ids"] == ["checkout_vip", "payroll_batch", "admin_bulk_update"]
 
 
 def repository_text():
@@ -229,6 +236,47 @@ def test_route_slicing_and_string_interning_match_the_reference_solver():
             if value is not None:
                 facts[name] = value
         assert store.decide(facts).decision == reference_decision(rules, facts), facts
+
+
+def test_concurrent_decisions_are_safe_and_correct(cache):
+    """A Z3 context is not thread-safe; this crashed Z3 when terms were built outside the lock."""
+    flood = {**VIP_CHECKOUT, "principal_rate_rps": 900}
+    with ThreadPoolExecutor(16) as pool:
+        decisions = list(pool.map(
+            lambda index: cache.decide(VIP_CHECKOUT if index % 2 else flood).decision, range(400)
+        ))
+    expected = ["ALLOW_ENTAILED" if index % 2 else "NOT_ENTAILED" for index in range(400)]
+    # A timeout is an accepted answer under load; a wrong one or a crash is not.
+    assert all(d == e or d == "UNKNOWN" for d, e in zip(decisions, expected))
+    assert decisions.count("UNKNOWN") < 40
+
+
+def test_rule_swaps_under_load_do_not_crash_z3():
+    """Terms released outside the lock, or a replaced version being destroyed, crashed Z3 here."""
+    rules = repository()
+    store = VersionedRuleCache()
+    store.publish(rules, None)
+    stop = threading.Event()
+    failures = []
+
+    def traffic():
+        while not stop.is_set():
+            decision = store.decide(VIP_CHECKOUT).decision
+            if decision not in ("ALLOW_ENTAILED", "UNKNOWN"):
+                failures.append(decision)
+
+    workers = [threading.Thread(target=traffic) for _ in range(8)]
+    for worker in workers:
+        worker.start()
+    try:
+        for _ in range(15):
+            store.publish(rules, None)
+            gc.collect()
+    finally:
+        stop.set()
+        for worker in workers:
+            worker.join()
+    assert not failures
 
 
 def test_checker_is_built_per_route(cache):

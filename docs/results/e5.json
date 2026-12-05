@@ -1,0 +1,89 @@
+{
+ "experiment": "e5",
+ "runs": 5,
+ "environment": {
+  "machine": "Windows-11-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 186 Stepping 3, GenuineIntel",
+  "logical_cpus": 12,
+  "python": "3.14.2",
+  "z3": "5.3.1",
+  "note": "Developer laptop on its default power plan: not the doc's reference machine.",
+  "pinned_cpus": "0-1"
+ },
+ "generated_at": "2026-11-06T02:50:21+0530",
+ "duration_s": 7.1,
+ "result": {
+  "pii_corpus": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "srr_mean": 1.0,
+   "non_pii_preservation": 1.0,
+   "documents_per_run": 2000,
+   "runs": [
+    {
+     "precision": 1.0,
+     "recall": 1.0,
+     "srr_mean": 1.0,
+     "non_pii_preservation": 1.0,
+     "tp": 14083,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "precision": 1.0,
+     "recall": 1.0,
+     "srr_mean": 1.0,
+     "non_pii_preservation": 1.0,
+     "tp": 13751,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "precision": 1.0,
+     "recall": 1.0,
+     "srr_mean": 1.0,
+     "non_pii_preservation": 1.0,
+     "tp": 13766,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "precision": 1.0,
+     "recall": 1.0,
+     "srr_mean": 1.0,
+     "non_pii_preservation": 1.0,
+     "tp": 14129,
+     "fp": 0,
+     "fn": 0
+    },
+    {
+     "precision": 1.0,
+     "recall": 1.0,
+     "srr_mean": 1.0,
+     "non_pii_preservation": 1.0,
+     "tp": 13925,
+     "fp": 0,
+     "fn": 0
+    }
+   ]
+  },
+  "csic": {
+   "status": "real CSIC 2010 requests (query and form parameters as JSON)",
+   "test_requests": 6000,
+   "detector": "fixed char-trigram logistic model, trained on the original text only",
+   "f1_original": {
+    "precision": 0.7345945945945946,
+    "recall": 0.906,
+    "f1": 0.8113432835820896
+   },
+   "f1_masked": {
+    "precision": 0.7345945945945946,
+    "recall": 0.906,
+    "f1": 0.8113432835820896
+   },
+   "delta_f1": 0.0,
+   "leaves_masked": 2560,
+   "mask_failures": 0
+  }
+ }
+}

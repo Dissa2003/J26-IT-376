@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import threading
 import time
 from concurrent.futures import Future, TimeoutError
@@ -18,11 +19,15 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from redis.exceptions import RedisError
 
-from shared_contracts.config import get_settings
+from shared_contracts.config import get_settings, tune_for_low_latency
 from shared_contracts.interfaces import EventConsumer, EventProducer, ProcessingClient
 from shared_contracts.models import ErrorResponse, Prediction, RawEvent
 
+from shared_contracts.claims import decode_claims
+from shared_contracts.unified_context import CaptureResponse
+
 from .broker import InMemoryBroker, create_broker
+from .context_v2 import CaptureRequest, ContextPipelineV2
 from .feature_schema import FEATURE_SCHEMA_VERSION, FEATURES
 from .inference import InferenceBackend
 from .pii_masker import PIIMasker
@@ -221,8 +226,10 @@ def create_app(
     szcfm_config: SZCFMConfig | None = None,
     szcfm_backend: InferenceBackend | None = None,
     szcfm_forwarder: Any = None,
+    context_pipeline: ContextPipelineV2 | None = None,
 ) -> FastAPI:
     """Create the ingestion API with optional downstream processing and broker clients."""
+    tune_for_low_latency()
     settings = get_settings()
     logging.basicConfig(level=settings.log_level)
     event_broker = broker or create_broker(settings)
@@ -237,6 +244,10 @@ def create_app(
         masker=pii_masker,
         publisher=event_broker,
         forwarder=szcfm_forwarder,
+    )
+
+    v2 = context_pipeline or ContextPipelineV2(
+        fusion_window_ms=float(os.environ.get("TRANSVERIFY_FUSION_WINDOW_MS", "2.0"))
     )
 
     def forward(event: RawEvent) -> None:
@@ -314,6 +325,7 @@ def create_app(
         }
 
     app.state.szcfm = szcfm
+    app.state.context_pipeline = v2
 
     @app.post(
         "/v1/szcfm/events",
@@ -474,6 +486,64 @@ def create_app(
         )
 
     @app.post(
+        "/v2/capture",
+        tags=[INGESTION_TAG],
+        summary="Capture one request and emit its typed UnifiedContext",
+        description=(
+            "The body is the raw request body. Identity comes only from claims the gateway "
+            "verified (X-TV-Claims, base64url JSON). The call returns when the AI score joins "
+            "or the fusion window closes. Internal endpoint: reachable by the gateway only."
+        ),
+        response_model=CaptureResponse,
+    )
+    async def capture_v2(
+        request: Request,
+        x_tv_method: str = Header(...),
+        x_tv_path: str = Header(...),
+        x_tv_event_id: str | None = Header(None),
+        x_tv_claims: str | None = Header(None),
+        x_tv_auth_valid: str | None = Header(None),
+        x_tv_session: str | None = Header(None),
+    ):
+        body = bytearray(await request.body())
+        event_id = int(x_tv_event_id) if x_tv_event_id and x_tv_event_id.isdecimal() else None
+        try:
+            result = await run_in_threadpool(
+                v2.capture,
+                CaptureRequest(
+                    method=x_tv_method,
+                    path=x_tv_path,
+                    body=body,
+                    claims=decode_claims(x_tv_claims),
+                    auth_valid=x_tv_auth_valid == "true",
+                    event_id=event_id,
+                    session_id=x_tv_session,
+                ),
+            )
+        finally:
+            body[:] = bytes(len(body))
+        return CaptureResponse(
+            context=result.context,
+            protobuf_bytes=len(result.protobuf),
+            stage_timings_ms={k: v / 1e6 for k, v in result.timings_ns.items()},
+        )
+
+    @app.post(
+        "/v2/commit",
+        tags=[INGESTION_TAG],
+        summary="Record an allowed request in its session history (for LTLf rules)",
+    )
+    def commit_v2(
+        session_id: str = Body(...), route_template: str = Body(...), method: str = Body(...)
+    ) -> dict[str, str]:
+        v2.commit(session_id, route_template, method)
+        return {"status": "recorded"}
+
+    @app.get("/v1/metrics", tags=[INGESTION_TAG], summary="Stage timings, fusion success and eviction counters")
+    def metrics_v2() -> dict[str, Any]:
+        return v2.stats()
+
+    @app.post(
         "/v1/threat-score",
         tags=[INGESTION_TAG],
         summary="Asynchronously ingest an AI threat risk score (y)",
@@ -482,6 +552,13 @@ def create_app(
     )
     def submit_threat_score(update: ThreatScoreUpdate) -> dict[str, Any]:
         """Record or update the async probabilistic threat score and trigger speculative fusion if buffered."""
+        if update.event_id.isdecimal() and int(update.event_id) < 2**64:
+            outcome = v2.deliver_score(int(update.event_id), update.threat_score)
+            return {
+                "status": outcome.value.lower(),
+                "event_id": update.event_id,
+                "threat_score": update.threat_score,
+            }
         fused = None
         if hasattr(event_broker, "update_threat_score"):
             fused = event_broker.update_threat_score(

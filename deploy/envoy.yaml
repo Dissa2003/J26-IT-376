@@ -1,0 +1,93 @@
+# The edge of Section 6.2: Envoy terminates TLS and verifies JWT signatures, and the
+# ext_proc filter hands decrypted headers and body to the TransVerify inline path.
+admin:
+  address:
+    socket_address: { address: 0.0.0.0, port_value: 9901 }
+
+static_resources:
+  listeners:
+    - name: edge
+      address:
+        socket_address: { address: 0.0.0.0, port_value: 8443 }
+      filter_chains:
+        - transport_socket:
+            name: envoy.transport_sockets.tls
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.DownstreamTlsContext
+              common_tls_context:
+                tls_certificates:
+                  - certificate_chain: { filename: /certs/edge.crt }
+                    private_key: { filename: /certs/edge.key }
+          filters:
+            - name: envoy.filters.network.http_connection_manager
+              typed_config:
+                "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                stat_prefix: edge
+                route_config:
+                  virtual_hosts:
+                    - name: protected_api
+                      domains: ["*"]
+                      routes:
+                        - match: { prefix: "/api/" }
+                          route: { cluster: upstream }
+                http_filters:
+                  - name: envoy.filters.http.jwt_authn
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.jwt_authn.v3.JwtAuthentication
+                      providers:
+                        transverify:
+                          forward: true
+                          local_jwks:
+                            # base64url of the development secret: replace it with JWT_SECRET's in real use.
+                            inline_string: '{"keys":[{"kty":"oct","alg":"HS256","k":"dHJhbnN2ZXJpZnktZGV2LXNlY3JldA"}]}'
+                      rules:
+                        # A missing token is allowed through as anonymous; a bad one is rejected here.
+                        - match: { prefix: "/" }
+                          requires:
+                            requires_any:
+                              requirements:
+                                - provider_name: transverify
+                                - allow_missing: {}
+                  - name: envoy.filters.http.ext_proc
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.ext_proc.v3.ExternalProcessor
+                      failure_mode_allow: false
+                      message_timeout: 2s
+                      grpc_service:
+                        envoy_grpc: { cluster_name: transverify_ext_proc }
+                      processing_mode:
+                        request_header_mode: SEND
+                        request_body_mode: BUFFERED
+                        response_header_mode: SEND
+                        response_body_mode: NONE
+                        request_trailer_mode: SKIP
+                        response_trailer_mode: SKIP
+                  - name: envoy.filters.http.router
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+  clusters:
+    - name: transverify_ext_proc
+      type: STRICT_DNS
+      connect_timeout: 2s
+      typed_extension_protocol_options:
+        envoy.extensions.upstreams.http.v3.HttpProtocolOptions:
+          "@type": type.googleapis.com/envoy.extensions.upstreams.http.v3.HttpProtocolOptions
+          explicit_http_config:
+            http2_protocol_options: {}
+      load_assignment:
+        cluster_name: transverify_ext_proc
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address: { address: api_gateway, port_value: 9000 }
+    - name: upstream
+      type: STRICT_DNS
+      connect_timeout: 2s
+      load_assignment:
+        cluster_name: upstream
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address: { address: mock_webhook, port_value: 8080 }

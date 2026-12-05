@@ -1,0 +1,161 @@
+{
+ "experiment": "e6",
+ "runs": 5,
+ "environment": {
+  "machine": "Windows-11-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 186 Stepping 3, GenuineIntel",
+  "logical_cpus": 12,
+  "python": "3.14.2",
+  "z3": "5.3.1",
+  "note": "Developer laptop on its default power plan: not the doc's reference machine.",
+  "pinned_cpus": "0-1"
+ },
+ "generated_at": "2026-11-06T02:53:26+0530",
+ "duration_s": 184.7,
+ "result": {
+  "method": "external scan of the child's committed readable memory after N requests and a GC",
+  "positive_control_found_everything": true,
+  "arms": {
+   "control_keeps_strings": {
+    "runs": [
+     {
+      "canaries": 400,
+      "recoverable": 400,
+      "recoverable_share": 1.0,
+      "scanned_mb": 49.2
+     },
+     {
+      "canaries": 400,
+      "recoverable": 400,
+      "recoverable_share": 1.0,
+      "scanned_mb": 49.4
+     },
+     {
+      "canaries": 400,
+      "recoverable": 400,
+      "recoverable_share": 1.0,
+      "scanned_mb": 49.3
+     },
+     {
+      "canaries": 400,
+      "recoverable": 400,
+      "recoverable_share": 1.0,
+      "scanned_mb": 49.4
+     },
+     {
+      "canaries": 400,
+      "recoverable": 400,
+      "recoverable_share": 1.0,
+      "scanned_mb": 49.3
+     }
+    ],
+    "recoverable_share_mean": 1.0
+   },
+   "bytearray_and_wipe": {
+    "runs": [
+     {
+      "canaries": 400,
+      "recoverable": 0,
+      "recoverable_share": 0.0,
+      "scanned_mb": 49.3
+     },
+     {
+      "canaries": 400,
+      "recoverable": 0,
+      "recoverable_share": 0.0,
+      "scanned_mb": 49.1
+     },
+     {
+      "canaries": 400,
+      "recoverable": 0,
+      "recoverable_share": 0.0,
+      "scanned_mb": 49.3
+     },
+     {
+      "canaries": 400,
+      "recoverable": 0,
+      "recoverable_share": 0.0,
+      "scanned_mb": 49.0
+     },
+     {
+      "canaries": 400,
+      "recoverable": 0,
+      "recoverable_share": 0.0,
+      "scanned_mb": 49.1
+     }
+    ],
+    "recoverable_share_mean": 0.0
+   },
+   "naive_str": {
+    "runs": [
+     {
+      "canaries": 400,
+      "recoverable": 2,
+      "recoverable_share": 0.005,
+      "scanned_mb": 49.5
+     },
+     {
+      "canaries": 400,
+      "recoverable": 2,
+      "recoverable_share": 0.005,
+      "scanned_mb": 49.3
+     },
+     {
+      "canaries": 400,
+      "recoverable": 2,
+      "recoverable_share": 0.005,
+      "scanned_mb": 49.3
+     },
+     {
+      "canaries": 400,
+      "recoverable": 2,
+      "recoverable_share": 0.005,
+      "scanned_mb": 49.4
+     },
+     {
+      "canaries": 400,
+      "recoverable": 2,
+      "recoverable_share": 0.005,
+      "scanned_mb": 49.1
+     }
+    ],
+    "recoverable_share_mean": 0.005
+   },
+   "http_layer": {
+    "runs": [
+     {
+      "canaries": 400,
+      "recoverable": 400,
+      "recoverable_share": 1.0,
+      "scanned_mb": 234.8
+     },
+     {
+      "canaries": 400,
+      "recoverable": 400,
+      "recoverable_share": 1.0,
+      "scanned_mb": 234.3
+     },
+     {
+      "canaries": 400,
+      "recoverable": 400,
+      "recoverable_share": 1.0,
+      "scanned_mb": 234.6
+     },
+     {
+      "canaries": 400,
+      "recoverable": 400,
+      "recoverable_share": 1.0,
+      "scanned_mb": 234.3
+     },
+     {
+      "canaries": 400,
+      "recoverable": 400,
+      "recoverable_share": 1.0,
+      "scanned_mb": 234.7
+     }
+    ],
+    "recoverable_share_mean": 1.0
+   }
+  }
+ }
+}

@@ -1,0 +1,179 @@
+{
+ "experiment": "e4",
+ "runs": 5,
+ "environment": {
+  "machine": "Windows-11-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 186 Stepping 3, GenuineIntel",
+  "logical_cpus": 12,
+  "python": "3.14.2",
+  "z3": "5.3.1",
+  "note": "Developer laptop on its default power plan: not the doc's reference machine.",
+  "pinned_cpus": "0-1"
+ },
+ "generated_at": "2026-11-06T02:50:14+0530",
+ "duration_s": 14.5,
+ "result": {
+  "calibrated_on_training_split": {
+   "alpha": 0.5,
+   "beta": 0.3,
+   "gamma": 0.2,
+   "tau": 0.05
+  },
+  "capacity": 256,
+  "arrivals_per_run": 30000,
+  "note": "With runs=5 the smallest possible two-sided Mann-Whitney p is about 0.012 (normal approximation).",
+  "overloads": {
+   "1.5": {
+    "arms": {
+     "twde": {
+      "high_threat_loss_rate": 0.0,
+      "ci95_low": 0.0,
+      "ci95_high": 0.0,
+      "overall_loss_rate": 0.3248
+     },
+     "fifo": {
+      "high_threat_loss_rate": 0.3200845184920129,
+      "ci95_low": 0.3129502363878453,
+      "ci95_high": 0.3265088146908054,
+      "overall_loss_rate": 0.3248
+     },
+     "lru": {
+      "high_threat_loss_rate": 0.31799465805430616,
+      "ci95_low": 0.3047905495366351,
+      "ci95_high": 0.3288310167388356,
+      "overall_loss_rate": 0.3248
+     },
+     "random": {
+      "high_threat_loss_rate": 0.3231629265225858,
+      "ci95_low": 0.3156599655019767,
+      "ci95_high": 0.3286880762617779,
+      "overall_loss_rate": 0.3248
+     }
+    },
+    "twde_vs_fifo": {
+     "u": 0.0,
+     "z": -2.785430072655778,
+     "p_value": 0.005345676872654243
+    },
+    "twde_vs_lru": {
+     "u": 0.0,
+     "z": -2.785430072655778,
+     "p_value": 0.005345676872654243
+    },
+    "twde_vs_random": {
+     "u": 0.0,
+     "z": -2.785430072655778,
+     "p_value": 0.005345676872654243
+    }
+   },
+   "3.0": {
+    "arms": {
+     "twde": {
+      "high_threat_loss_rate": 8.514261387824607e-05,
+      "ci95_low": 0.0,
+      "ci95_high": 0.0002554278416347382,
+      "overall_loss_rate": 0.6581333333333333
+     },
+     "fifo": {
+      "high_threat_loss_rate": 0.6566728547097677,
+      "ci95_low": 0.6511159994044713,
+      "ci95_high": 0.6618981975678484,
+      "overall_loss_rate": 0.6581333333333333
+     },
+     "lru": {
+      "high_threat_loss_rate": 0.6552928190076702,
+      "ci95_low": 0.6509407693864985,
+      "ci95_high": 0.6581814549632365,
+      "overall_loss_rate": 0.6581333333333333
+     },
+     "random": {
+      "high_threat_loss_rate": 0.6628045476877655,
+      "ci95_low": 0.6530585918657252,
+      "ci95_high": 0.672736439020912,
+      "overall_loss_rate": 0.6581333333333333
+     }
+    },
+    "twde_vs_fifo": {
+     "u": 0.0,
+     "z": -2.694079530401623,
+     "p_value": 0.0070583320485281134
+    },
+    "twde_vs_lru": {
+     "u": 0.0,
+     "z": -2.694079530401623,
+     "p_value": 0.0070583320485281134
+    },
+    "twde_vs_random": {
+     "u": 0.0,
+     "z": -2.694079530401623,
+     "p_value": 0.0070583320485281134
+    }
+   },
+   "5.0": {
+    "arms": {
+     "twde": {
+      "high_threat_loss_rate": 8.514261387824607e-05,
+      "ci95_low": 0.0,
+      "ci95_high": 0.0002554278416347382,
+      "overall_loss_rate": 0.7914666666666667
+     },
+     "fifo": {
+      "high_threat_loss_rate": 0.793167448007322,
+      "ci95_low": 0.7895514605246106,
+      "ci95_high": 0.7983058832672603,
+      "overall_loss_rate": 0.7914666666666667
+     },
+     "lru": {
+      "high_threat_loss_rate": 0.7932485180132833,
+      "ci95_low": 0.7873782775953818,
+      "ci95_high": 0.7991187584311847,
+      "overall_loss_rate": 0.7914666666666667
+     },
+     "random": {
+      "high_threat_loss_rate": 0.7952274347381899,
+      "ci95_low": 0.7899902204127885,
+      "ci95_high": 0.8004646490635914,
+      "overall_loss_rate": 0.7914666666666667
+     }
+    },
+    "twde_vs_fifo": {
+     "u": 0.0,
+     "z": -2.694079530401623,
+     "p_value": 0.0070583320485281134
+    },
+    "twde_vs_lru": {
+     "u": 0.0,
+     "z": -2.694079530401623,
+     "p_value": 0.0070583320485281134
+    },
+    "twde_vs_random": {
+     "u": 0.0,
+     "z": -2.694079530401623,
+     "p_value": 0.0070583320485281134
+    }
+   }
+  },
+  "adversarial_mix_50pct_high_threat_5x_overload": {
+   "twde": {
+    "high_threat_loss_rate": 0.58913669193623
+   },
+   "fifo": {
+    "high_threat_loss_rate": 0.7904272973328199
+   },
+   "lru": {
+    "high_threat_loss_rate": 0.7913631476445734
+   },
+   "random": {
+    "high_threat_loss_rate": 0.7922885568703214
+   }
+  },
+  "insert_when_full_us_python_reference": {
+   "n": 4744,
+   "p50": 6.0,
+   "p95": 6.8,
+   "p99": 9.727999999999884,
+   "p99_9": 214.580000000124,
+   "mean": 7.379152613827992
+  }
+ }
+}

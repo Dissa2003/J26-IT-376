@@ -24,4 +24,28 @@ Thumbs.db
 
 # Generated modernization analysis artifacts
 .github/modernize/
+
+# Local run state and service logs
 scripts/.demo_pids.json
+.transverify_logs/
+
+# Public research datasets (python -m benchmarks.fetch_datasets)
+/data/
+
+# CI gate output (python -m src.policy_verifier.ci_check --json)
+policy_report.json
+
+# Playwright test artifacts
+/playwright-report/
+/test-results/
+/blob-report/
+
+# Secrets and certificates; .env.example is the committed template
+.env.*
+!.env.example
+*.key
+*.pem
+*.crt
+
+# Personal editor and agent settings
+.claude/settings.local.json

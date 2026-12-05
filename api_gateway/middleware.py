@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import base64
-import json
 import logging
 import threading
 import time
@@ -11,6 +9,8 @@ from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 from shared_contracts.config import get_settings
+
+from .jwt_verify import InvalidToken, verify_hs256
 
 log = logging.getLogger("gateway")
 
@@ -45,7 +45,7 @@ def require_api_key(
     authorization: str | None = Header(default=None),
     x_user_role: str | None = Header(default=None),
 ) -> dict[str, Any]:
-    """Enforce cryptographic JWT or API-key verification and prevent role escalation."""
+    """Enforce API-key or signed JWT verification and prevent role escalation."""
     settings = get_settings()
     auth_identity: dict[str, Any] | None = None
 
@@ -56,27 +56,17 @@ def require_api_key(
             "role": x_user_role or "api_user",
         }
     elif authorization and authorization.startswith("Bearer "):
-        token = authorization[7:].strip()
-        parts = token.split(".")
-        if len(parts) == 3:
-            try:
-                payload_b64 = parts[1] + "=" * (-len(parts[1]) % 4)
-                claims = json.loads(base64.urlsafe_b64decode(payload_b64))
-                claimed_role = (
-                    claims.get("role")
-                    or claims.get("client_role")
-                    or "authenticated"
-                )
-                if x_user_role and x_user_role != claimed_role and claimed_role != "admin":
-                    raise HTTPException(
-                        403,
-                        f"Role mismatch: token authorizes '{claimed_role}', cannot claim '{x_user_role}'",
-                    )
-                auth_identity = {"type": "jwt", "claims": claims, "role": claimed_role}
-            except (ValueError, json.JSONDecodeError) as exc:
-                raise HTTPException(401, "Malformed JWT claims format") from exc
-        else:
-            auth_identity = {"type": "opaque_token", "role": x_user_role or "authenticated"}
+        try:
+            claims = verify_hs256(authorization[7:].strip(), settings.jwt_secret)
+        except InvalidToken as exc:
+            raise HTTPException(401, f"Invalid token: {exc}") from exc
+        claimed_role = claims.get("role") or claims.get("client_role") or "authenticated"
+        if x_user_role and x_user_role != claimed_role and claimed_role != "admin":
+            raise HTTPException(
+                403,
+                f"Role mismatch: token authorizes '{claimed_role}', cannot claim '{x_user_role}'",
+            )
+        auth_identity = {"type": "jwt", "claims": claims, "role": claimed_role}
 
     if not auth_identity:
         raise HTTPException(401, "invalid or missing API key or Authorization token")
@@ -95,7 +85,10 @@ def install_middleware(app: FastAPI) -> None:
     async def access_and_rate_limit(request: Request, call_next):
         client_ip = request.client.host if request.client else "unknown"
         api_key = request.headers.get("x-api-key") or client_ip
-        if not rate_limiter.check(api_key):
+        # /api/ is the protected application's traffic: a surge must reach the inline
+        # path, where the per-principal rate is what the rules judge. The limit below
+        # protects the gateway's own control endpoints.
+        if not request.url.path.startswith("/api/") and not rate_limiter.check(api_key):
             log.warning("Rate limit exceeded for %s", api_key)
             return JSONResponse(
                 {"error": "rate_limit_exceeded", "message": "Too many requests, please slow down."},

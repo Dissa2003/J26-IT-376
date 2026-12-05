@@ -1,39 +1,40 @@
-"""Versioned rule cache and entailment checker for verified DSL rule sets.
+"""Versioned rule cache for verified DSL rule sets.
 
 Only rule sets whose static check passed are published. Each publish gets a
 new monotonically increasing version and an immutable snapshot; the active
 snapshot is swapped atomically, so a reader always sees one whole version.
-
-``RuleSetChecker`` is the reference implementation of the runtime query in
-the research doc (Section 7.4): a solver per snapshot with the rule base and
-domain asserted once in a base frame, and per request ``push`` -> facts ->
-``check`` -> ``pop`` with a hard timeout. Allow is entailed only when
-``Phi and F and not Allow`` is UNSAT *and* ``Phi and F`` is consistent; a
-missing attribute stays free, so it can never help prove Allow.
+A snapshot exports a :class:`~shared_contracts.rule_bundle.RuleBundle`, the form
+C4 loads; ``RuleSetChecker`` answers the same query here for dry runs.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
-import math
 import threading
-import time
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from functools import cached_property
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any
 
 import z3
-from pydantic import BaseModel, Field
 
-from .lark_parser import canonical_attribute, parse_rules, pretty
-from .rule_ast import Effect, Rule, RuleSet
+from shared_contracts.rule_bundle import (
+    RUNTIME_TIMEOUT_MS,
+    BundleChecker,
+    BundleRule,
+    EntailmentDecision,
+    RuleBundle,
+)
+
+from .alignment_tokens import rule_alignment_tokens
+from .lark_parser import ATTRIBUTE_ALIASES, parse_rules, pretty
+from .rule_ast import Effect, RuleSet
 from .rule_compiler import (
     ROUTE_ATTRIBUTE,
     AttributeSpec,
-    AttrType,
     Z3Encoder,
     infer_schema,
     render_fol,
@@ -42,29 +43,7 @@ from .rule_compiler import (
 )
 from .static_checks import StaticCheckReport, pins
 
-RUNTIME_TIMEOUT_MS = 5
-_FLATTENED_GROUPS = ("numeric_fields", "structure")
-
-Decision = Literal[
-    "ALLOW_ENTAILED",
-    "DENY_ENTAILED",
-    "NOT_ENTAILED",
-    "INCONSISTENT",
-    "UNKNOWN",
-    "INVALID_FACTS",
-    "NO_ACTIVE_RULES",
-]
-
-
-class EntailmentDecision(BaseModel):
-    decision: Decision
-    override_permitted: bool
-    rule_version: int | None = None
-    ruleset_hash: str | None = None
-    supporting_rule_ids: list[str] = Field(default_factory=list)
-    ignored_facts: list[str] = Field(default_factory=list)
-    explanation: str
-    solver_time_ms: float = 0.0
+__all__ = ["EntailmentDecision", "RuleSetChecker", "RuleSnapshot", "VersionedRuleCache", "ruleset_hash"]
 
 
 @dataclass(frozen=True)
@@ -111,6 +90,41 @@ class RuleSnapshot:
         solver.add(*encoder.domain(), *implications)
         return solver.to_smt2()
 
+    @cached_property
+    def bundle(self) -> RuleBundle:
+        """The rule set in the portable form C4 loads (interned string codes, one script per rule)."""
+        codes = string_literals(self.rules.rules, self.schema)
+        rules: list[BundleRule] = []
+        for rule in self.rules.rules:
+            encoder = Z3Encoder(self.schema, rule.window or 0, string_codes=codes)
+            allow = z3.Bool("Allow")
+            condition = encoder.encode_rule(rule)
+            implication = z3.Implies(condition, allow if rule.effect is Effect.ALLOW else z3.Not(allow))
+            domain = encoder.domain()
+            pinned = pins(rule).get(ROUTE_ATTRIBUTE)
+            variables = sorted(encoder.variables())
+            variables.extend(f"__present@{k}" for k in range(1, (rule.window or 0) + 1))
+            rules.append(BundleRule(
+                rule_id=rule.rule_id,
+                effect=rule.effect.value,
+                override_eligible=rule.override_eligible,
+                routes=None if pinned is None else sorted(v for kind, v in pinned if kind == "str"),
+                window=rule.window or 0,
+                variables=variables,
+                alignment_tokens=rule_alignment_tokens(rule),
+                domain_smt2=_script(domain) if domain else "",
+                implication_smt2=_script([implication]),
+            ))
+        return RuleBundle(
+            version=self.version,
+            ruleset_hash=self.ruleset_hash,
+            window=self.window,
+            attribute_sorts={name: spec.type.value for name, spec in sorted(self.schema.items())},
+            attribute_aliases=dict(ATTRIBUTE_ALIASES),
+            string_codes=codes,
+            rules=rules,
+        )
+
     def to_payload(self, include_smt2: bool = True) -> dict[str, Any]:
         payload = self.metadata()
         payload.update({
@@ -134,243 +148,22 @@ class RuleSnapshot:
         return payload
 
 
+def _script(assertions: list[z3.BoolRef]) -> str:
+    solver = z3.Solver()
+    solver.add(*assertions)
+    return solver.to_smt2()
+
+
 def ruleset_hash(rules: RuleSet) -> str:
     return hashlib.sha256(pretty(rules).encode("utf-8")).hexdigest()
 
 
-class _Slice:
-    """One pre-warmed solver over a subset of the rules, in its own Z3 context.
-
-    A private context per slice keeps each solver's internal tables sized to
-    its own rules (Z3 indexes them by term id, so a context shared with a large
-    rule base makes every solver slow) and keeps slices independent of other
-    threads' Z3 use.
-    """
-
-    def __init__(
-        self,
-        snapshot: "RuleSnapshot",
-        rules: Sequence[Rule],
-        string_codes: Mapping[str, Mapping[str, int]],
-        timeout_ms: int,
-    ) -> None:
-        self.ctx = z3.Context()
-        self.encoder = Z3Encoder(snapshot.schema, snapshot.window, self.ctx, string_codes)
-        self.allow = z3.Bool("Allow", ctx=self.ctx)
-        self.solver = z3.Solver(ctx=self.ctx)
-        self.solver.set("unsat_core", True)
-        implications = []
-        for rule in rules:
-            conclusion = self.allow if rule.effect is Effect.ALLOW else z3.Not(self.allow)
-            implications.append((rule.rule_id, z3.Implies(self.encoder.encode_rule(rule), conclusion)))
-        self.solver.add(*self.encoder.domain())
-        for rule_id, implication in implications:
-            self.solver.assert_and_track(implication, z3.Bool(f"rule:{rule_id}", ctx=self.ctx))
-        self.lock = threading.Lock()
-        self._prewarm(snapshot.schema, timeout_ms)
-
-    def _prewarm(self, schema: Mapping[str, AttributeSpec], timeout_ms: int) -> None:
-        """Run both entailment queries once on representative facts.
-
-        The first query on a solver is far slower than later ones, so it is
-        paid here, without the runtime timeout, instead of on a real request.
-        """
-        facts = []
-        for (attribute, offset), variable in list(self.encoder._vars.items()):
-            if offset != 0:
-                continue
-            spec = schema[attribute]
-            sample = {
-                AttrType.STRING: (spec.allowed_values or ("",))[0],
-                AttrType.BOOL: True,
-                AttrType.INT: 0,
-                AttrType.REAL: 0,
-            }[spec.type]
-            facts.append(variable == self.encoder.value(attribute, sample))
-        self.solver.set("timeout", max(timeout_ms, 10_000))
-        self.solver.check()
-        for goal in (z3.Not(self.allow), self.allow):
-            self.solver.push()
-            self.solver.add(*facts, goal)
-            self.solver.check()
-            self.solver.pop()
-        self.solver.set("timeout", timeout_ms)
-
-    def ground(
-        self, events: Sequence[Mapping[str, Any]], window: int
-    ) -> list[z3.BoolRef]:
-        constraints: list[z3.BoolRef] = []
-        for offset, event in enumerate(events):
-            for attribute, value in event.items():
-                if self.encoder.has_var(attribute, offset):
-                    constraints.append(
-                        self.encoder.var(attribute, offset) == self.encoder.value(attribute, value)
-                    )
-        if window:
-            seen = len(events) - 1
-            for offset in range(1, window + 1):
-                present = self.encoder.present(offset)
-                constraints.append(present if offset <= seen else z3.Not(present))
-        return constraints
-
-    def check(self, constraints: list[z3.BoolRef]) -> tuple[z3.CheckSatResult, z3.CheckSatResult, list[str]]:
-        """Return the results for ``facts and not Allow`` and ``facts and Allow`` plus the rule core."""
-        with self.lock:
-            self.solver.push()
-            try:
-                self.solver.add(*constraints)
-                self.solver.push()
-                self.solver.add(z3.Not(self.allow))
-                not_allow = self.solver.check()
-                core = _core_rule_ids(self.solver) if not_allow == z3.unsat else []
-                self.solver.pop()
-                self.solver.push()
-                self.solver.add(self.allow)
-                allow = self.solver.check()
-                if allow == z3.unsat and not_allow == z3.sat:
-                    core = _core_rule_ids(self.solver)
-                self.solver.pop()
-            finally:
-                self.solver.pop()
-        return not_allow, allow, core
-
-
-class RuleSetChecker:
-    """Pre-warmed incremental entailment checker for one snapshot (thread-safe).
-
-    The rule base is sliced by pinned route: for a request on route ``p`` the
-    solver holds only the rules pinned to ``p`` plus rules that pin no route.
-    A rule pinned to another route has a condition that is false under the
-    request's route fact, so its implication is vacuous and dropping it cannot
-    change any entailment. A request without a route uses all rules.
-    """
+class RuleSetChecker(BundleChecker):
+    """Entailment checker for one snapshot; the same code C4 runs on the bundle."""
 
     def __init__(self, snapshot: RuleSnapshot, timeout_ms: int = RUNTIME_TIMEOUT_MS) -> None:
-        if timeout_ms <= 0:
-            raise ValueError("timeout_ms must be positive")
         self.snapshot = snapshot
-        self.timeout_ms = timeout_ms
-        rules = snapshot.rules.rules
-        codes = string_literals(rules, snapshot.schema)
-        unpinned: list[Rule] = []
-        by_route: dict[str, list[Rule]] = {}
-        for rule in rules:
-            pinned = pins(rule).get(ROUTE_ATTRIBUTE)
-            if pinned is None:
-                unpinned.append(rule)
-                continue
-            for kind, value in pinned:
-                if kind == "str":
-                    by_route.setdefault(value, []).append(rule)
-        self._all_rules = _Slice(snapshot, rules, codes, timeout_ms)
-        self._unpinned = _Slice(snapshot, unpinned, codes, timeout_ms)
-        self._by_route = {
-            route: _Slice(snapshot, pinned_rules + unpinned, codes, timeout_ms)
-            for route, pinned_rules in by_route.items()
-        }
-
-    def slices(self) -> list[_Slice]:
-        return [self._all_rules, self._unpinned, *self._by_route.values()]
-
-    def _slice_for(self, facts: Mapping[str, Any]) -> _Slice:
-        route = facts.get(ROUTE_ATTRIBUTE)
-        if not isinstance(route, str):
-            return self._all_rules
-        return self._by_route.get(route, self._unpinned)
-
-    def decide(
-        self,
-        facts: Mapping[str, Any],
-        history: Sequence[Mapping[str, Any]] = (),
-    ) -> EntailmentDecision:
-        """Decide one request. ``history`` is most-recent-first earlier session events."""
-        snapshot = self.snapshot
-        base = {"rule_version": snapshot.version, "ruleset_hash": snapshot.ruleset_hash}
-        try:
-            events, ignored = self._normalise(facts, history)
-        except ValueError as exc:
-            return EntailmentDecision(
-                decision="INVALID_FACTS", override_permitted=False, explanation=str(exc), **base
-            )
-        selected = self._slice_for(events[0])
-        constraints = selected.ground(events, snapshot.window)
-        started = time.perf_counter()
-        not_allow, allow, core = selected.check(constraints)
-        elapsed = (time.perf_counter() - started) * 1000
-        common = {"ignored_facts": ignored, "solver_time_ms": elapsed, **base}
-        if z3.unknown in (not_allow, allow):
-            return EntailmentDecision(
-                decision="UNKNOWN", override_permitted=False, **common,
-                explanation=f"Z3 returned unknown within {self.timeout_ms} ms; no override",
-            )
-        if not_allow == z3.unsat and allow == z3.unsat:
-            return EntailmentDecision(
-                decision="INCONSISTENT", override_permitted=False, **common,
-                explanation="The request facts contradict the rule base or attribute domain; no override",
-            )
-        if not_allow == z3.unsat:
-            return EntailmentDecision(
-                decision="ALLOW_ENTAILED", override_permitted=True, supporting_rule_ids=core, **common,
-                explanation="Rules and facts with not Allow are unsatisfiable: Allow is entailed",
-            )
-        if allow == z3.unsat:
-            return EntailmentDecision(
-                decision="DENY_ENTAILED", override_permitted=False, supporting_rule_ids=core, **common,
-                explanation="Rules and facts with Allow are unsatisfiable: an explicit deny applies",
-            )
-        return EntailmentDecision(
-            decision="NOT_ENTAILED", override_permitted=False, **common,
-            explanation="Allow is not entailed by the rules and facts; the AI decision stands",
-        )
-
-    def _normalise(
-        self, facts: Mapping[str, Any], history: Sequence[Mapping[str, Any]]
-    ) -> tuple[list[dict[str, Any]], list[str]]:
-        """Canonical, type-checked events (current first); unknown fact names are reported."""
-        events: list[dict[str, Any]] = []
-        ignored: list[str] = []
-        for offset, event in enumerate([facts, *list(history)[: self.snapshot.window]]):
-            typed: dict[str, Any] = {}
-            for name, value in _flatten(event).items():
-                attribute = canonical_attribute(name)
-                spec = self.snapshot.schema.get(attribute)
-                if spec is None:
-                    if offset == 0:
-                        ignored.append(name)
-                    continue
-                _check_type(attribute, spec, value)
-                typed[attribute] = value
-            events.append(typed)
-        return events, sorted(ignored)
-
-
-def _flatten(event: Mapping[str, Any]) -> dict[str, Any]:
-    flat = {key: value for key, value in event.items() if key not in _FLATTENED_GROUPS}
-    for group in _FLATTENED_GROUPS:
-        nested = event.get(group)
-        if isinstance(nested, Mapping):
-            for key, value in nested.items():
-                flat.setdefault(key, value)
-    return flat
-
-
-def _check_type(attribute: str, spec: AttributeSpec, value: Any) -> None:
-    ok = {
-        AttrType.STRING: isinstance(value, str),
-        AttrType.BOOL: isinstance(value, bool),
-        AttrType.INT: isinstance(value, int) and not isinstance(value, bool)
-        or isinstance(value, float) and value.is_integer(),
-        AttrType.REAL: isinstance(value, (int, float)) and not isinstance(value, bool)
-        and math.isfinite(value),
-    }[spec.type]
-    if not ok:
-        raise ValueError(f"Fact {attribute!r} must be {spec.type.value}, got {value!r}")
-
-
-def _core_rule_ids(solver: z3.Solver) -> list[str]:
-    return sorted(
-        str(item)[len("rule:"):] for item in solver.unsat_core() if str(item).startswith("rule:")
-    )
+        super().__init__(snapshot.bundle, timeout_ms)
 
 
 @dataclass

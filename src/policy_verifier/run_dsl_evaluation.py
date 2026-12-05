@@ -171,7 +171,8 @@ def scaling_ruleset(size: int, seed: int) -> str:
             lines.append(
                 f'rule allow_{index} [override_eligible]: allow if principal_role == "role{slot}" '
                 f'and method == "POST" and route_template == "{route}" and auth_valid '
-                f"and principal_rate_rps <= {limit} and body_bytes <= {rng.randint(1, 64) * 1024};"
+                f"and principal_rate_rps <= {limit} and body_bytes <= {rng.randint(1, 64) * 1024} "
+                "and injection_signals == 0;"
             )
         else:
             lines.append(
@@ -213,6 +214,7 @@ def scaling(sizes: list[int], runs: int, decisions: int, seed: int) -> list[dict
                     "auth_valid": rng.random() < 0.9,
                     "principal_rate_rps": rng.randint(0, 80),
                     "body_bytes": rng.randint(0, 70_000),
+                    "injection_signals": 0,
                 }
                 decision = cache.decide(facts)
                 latencies.append(decision.solver_time_ms)

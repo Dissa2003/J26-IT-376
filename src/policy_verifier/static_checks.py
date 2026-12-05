@@ -15,8 +15,8 @@ rule asserts ``cond -> not Allow(r)``. Checks, all over the attribute domain:
                      ``approved_widening``.
 * override eligibility lint - an ``override_eligible`` rule must be an allow
                      rule, require ``auth_valid``, pin route and method, and put
-                     a finite upper bound on per-principal rate and body size
-                     (safety principle 3).
+                     a finite upper bound on per-principal rate, body size and
+                     injection signals (safety principle 3).
 
 Any solver ``unknown`` is reported as a blocking ``undecided`` finding.
 """
@@ -44,6 +44,7 @@ from .rule_ast import (
     attributes_of,
 )
 from .rule_compiler import (
+    INJECTION_ATTRIBUTE,
     METHOD_ATTRIBUTE,
     PAYLOAD_ATTRIBUTE,
     RATE_ATTRIBUTE,
@@ -319,7 +320,11 @@ class StaticPolicyChecker:
         problems: list[str] = []
         if rule.effect is not Effect.ALLOW:
             problems.append("only allow rules can be override_eligible")
-        for attribute, label in ((RATE_ATTRIBUTE, "per-principal rate"), (PAYLOAD_ATTRIBUTE, "payload size")):
+        for attribute, label in (
+            (RATE_ATTRIBUTE, "per-principal rate"),
+            (PAYLOAD_ATTRIBUTE, "payload size"),
+            (INJECTION_ATTRIBUTE, "injection signals"),
+        ):
             if _has_upper_bound(conjuncts, attribute):
                 continue
             if self._upper_bound(condition, encoder, attribute, schema) is None:

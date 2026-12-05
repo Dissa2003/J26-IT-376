@@ -66,6 +66,8 @@ UNIFIED_CONTEXT_ATTRIBUTES: dict[str, AttributeSpec] = {
         AttributeSpec("auth_valid", AttrType.BOOL, "unified_context"),
         AttributeSpec("principal_rate_rps", AttrType.INT, "unified_context", non_negative=True),
         AttributeSpec("endpoint_rate_rps", AttrType.INT, "unified_context", non_negative=True),
+        AttributeSpec("injection_signals", AttrType.INT, "unified_context", non_negative=True),
+        AttributeSpec("suspicious_chars", AttrType.INT, "unified_context", non_negative=True),
         AttributeSpec("body_bytes", AttrType.INT, "unified_context", non_negative=True),
         AttributeSpec("node_count", AttrType.INT, "unified_context", non_negative=True),
         AttributeSpec("max_depth", AttrType.INT, "unified_context", non_negative=True),
@@ -78,6 +80,7 @@ FORBIDDEN_ATTRIBUTES = frozenset({"ai_score", "threat_score", "y_status", "dense
 
 RATE_ATTRIBUTE = "principal_rate_rps"
 PAYLOAD_ATTRIBUTE = "body_bytes"
+INJECTION_ATTRIBUTE = "injection_signals"
 ROUTE_ATTRIBUTE = "route_template"
 METHOD_ATTRIBUTE = "method"
 

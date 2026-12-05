@@ -12,7 +12,9 @@ rule checkout_vip [override_eligible]:
         and auth_valid
         and subtotal_amount <= 5000
         and principal_rate_rps <= 20
-        and body_bytes <= 65536;
+        and body_bytes <= 65536
+        and injection_signals == 0
+        and suspicious_chars <= 3;
 
 # Payroll batches are large and bursty but come from one finance principal.
 rule payroll_batch [override_eligible]:
@@ -21,11 +23,24 @@ rule payroll_batch [override_eligible]:
         and route_template == "/api/v2/payroll/batches"
         and auth_valid
         and principal_rate_rps <= 5
-        and body_bytes <= 1048576
-        and max_depth <= 8;
+        and body_bytes <= 262144
+        and max_depth <= 8
+        and injection_signals == 0
+        and suspicious_chars <= 3;
+
+# Bulk administrative updates are large JSON documents from a small number of admins.
+rule admin_bulk_update [override_eligible]:
+    allow if principal_role == "admin"
+        and method == "PUT"
+        and route_template == "/api/v2/admin/bulk-update"
+        and auth_valid
+        and principal_rate_rps <= 10
+        and body_bytes <= 262144
+        and injection_signals == 0
+        and suspicious_chars <= 3;
 
 # Multi-step rule (LTLf over a bounded session window): a refund must be
 # preceded by a completed order in the same session.
-rule refund_requires_completed_order [window=50]:
+rule refund_requires_completed_order [window=16]:
     deny if route_template == "/api/v2/financial/refunds"
         and not once(route_template == "/api/v2/financial/orders/complete");

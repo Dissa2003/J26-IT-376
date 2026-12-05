@@ -1,0 +1,117 @@
+{
+ "experiment": "e3",
+ "runs": 5,
+ "environment": {
+  "machine": "Windows-11-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 186 Stepping 3, GenuineIntel",
+  "logical_cpus": 12,
+  "python": "3.14.2",
+  "z3": "5.3.1",
+  "note": "Developer laptop on its default power plan: not the doc's reference machine.",
+  "pinned_cpus": "0-1"
+ },
+ "generated_at": "2026-11-06T02:50:00+0530",
+ "duration_s": 5.1,
+ "result": {
+  "distributions": {
+   "in_process": {
+    "score_arrival_ms": {
+     "n": 600,
+     "p50": 0.03920006565749645,
+     "p95": 0.04549999721348286,
+     "p99": 0.11713407468050697,
+     "p99_9": 0.30330030305777955,
+     "mean": 0.04095333298513045
+    },
+    "windows_ms": {
+     "0.5": {
+      "fusion_success_rate": 1.0,
+      "ci95_low": 1.0,
+      "ci95_high": 1.0,
+      "late_scores_mean": 0.0
+     },
+     "1": {
+      "fusion_success_rate": 1.0,
+      "ci95_low": 1.0,
+      "ci95_high": 1.0,
+      "late_scores_mean": 0.0
+     },
+     "2": {
+      "fusion_success_rate": 1.0,
+      "ci95_low": 1.0,
+      "ci95_high": 1.0,
+      "late_scores_mean": 0.0
+     },
+     "5": {
+      "fusion_success_rate": 1.0,
+      "ci95_low": 1.0,
+      "ci95_high": 1.0,
+      "late_scores_mean": 0.0
+     },
+     "25": {
+      "fusion_success_rate": 1.0,
+      "ci95_low": 1.0,
+      "ci95_high": 1.0,
+      "late_scores_mean": 0.0
+     },
+     "50": {
+      "fusion_success_rate": 1.0,
+      "ci95_low": 1.0,
+      "ci95_high": 1.0,
+      "late_scores_mean": 0.0
+     }
+    }
+   },
+   "over_http": {
+    "score_arrival_ms": {
+     "n": 400,
+     "p50": 2.9445000691339374,
+     "p95": 4.777739936253055,
+     "p99": 6.451361983781679,
+     "p99_9": 6.992540562874662,
+     "mean": 3.0667272495338693
+    },
+    "windows_ms": {
+     "0.5": {
+      "fusion_success_rate": 0.0,
+      "ci95_low": 0.0,
+      "ci95_high": 0.0,
+      "late_scores_mean": 1500.0
+     },
+     "1": {
+      "fusion_success_rate": 0.0,
+      "ci95_low": 0.0,
+      "ci95_high": 0.0,
+      "late_scores_mean": 1500.0
+     },
+     "2": {
+      "fusion_success_rate": 0.0528,
+      "ci95_low": 0.05,
+      "ci95_high": 0.055466666666666664,
+      "late_scores_mean": 1420.8
+     },
+     "5": {
+      "fusion_success_rate": 0.9610666666666667,
+      "ci95_low": 0.9589333333333334,
+      "ci95_high": 0.9637333333333332,
+      "late_scores_mean": 58.4
+     },
+     "25": {
+      "fusion_success_rate": 1.0,
+      "ci95_low": 1.0,
+      "ci95_high": 1.0,
+      "late_scores_mean": 0.0
+     },
+     "50": {
+      "fusion_success_rate": 1.0,
+      "ci95_low": 1.0,
+      "ci95_high": 1.0,
+      "late_scores_mean": 0.0
+     }
+    }
+   }
+  },
+  "per_run": 1500,
+  "doc_default_window_ms": 2
+ }
+}

@@ -1,0 +1,172 @@
+{
+ "experiment": "e8",
+ "runs": 5,
+ "environment": {
+  "machine": "Windows-11-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 186 Stepping 3, GenuineIntel",
+  "logical_cpus": 12,
+  "python": "3.14.2",
+  "z3": "5.3.1",
+  "note": "Developer laptop on its default power plan: not the doc's reference machine.",
+  "pinned_cpus": "0-1"
+ },
+ "generated_at": "2026-11-06T03:00:44+0530",
+ "duration_s": 223.5,
+ "result": {
+  "protobuf_removed": {
+   "serialize_us": {
+    "protobuf": {
+     "p50": {
+      "mean": 14.280000000000001,
+      "ci95_low": 12.54,
+      "ci95_high": 16.880000000000003
+     },
+     "p95": {
+      "mean": 24.081999999999987,
+      "ci95_low": 21.442999999999987,
+      "ci95_high": 27.12447499999998
+     },
+     "p99": {
+      "mean": 52.03179999999973,
+      "ci95_low": 46.72179999999996,
+      "ci95_high": 58.30259999999946
+     },
+     "p99_9": {
+      "mean": 698.7556400000358,
+      "ci95_low": 352.1731400000475,
+      "ci95_high": 1087.6981000000324
+     },
+     "samples_per_run": {
+      "mean": 3000.0
+     }
+    },
+    "json": {
+     "p50": {
+      "mean": 5.9399999999999995,
+      "ci95_low": 5.5,
+      "ci95_high": 6.659999999999999
+     },
+     "p95": {
+      "mean": 7.9,
+      "ci95_low": 6.9799999999999995,
+      "ci95_high": 8.52
+     },
+     "p99": {
+      "mean": 14.341799999999958,
+      "ci95_low": 12.121799999999956,
+      "ci95_high": 16.962199999999946
+     },
+     "p99_9": {
+      "mean": 115.82014000003262,
+      "ci95_low": 96.46382000000486,
+      "ci95_high": 134.2775400000606
+     },
+     "samples_per_run": {
+      "mean": 3000.0
+     }
+    }
+   },
+   "bytes": {
+    "protobuf": 482,
+    "json": 1087
+   }
+  },
+  "prewarm_removed": {
+   "first_decision_ms_with_prewarm": {
+    "n": 20,
+    "p50": 0.8276000153273344,
+    "p95": 2.2015150461811572,
+    "p99": 2.3324629815761,
+    "p99_9": 2.3619262670399626,
+    "mean": 1.014579995535314
+   },
+   "first_decision_ms_without_prewarm": {
+    "n": 20,
+    "p50": 1.453349948860705,
+    "p95": 2.656814962392673,
+    "p99": 2.682882983935997,
+    "p99_9": 2.688748288783245,
+    "mean": 1.7040399892721325
+   }
+  },
+  "incremental_removed": {
+   "decision_ms_incremental": {
+    "n": 200,
+    "p50": 0.6216000183485448,
+    "p95": 1.045075029833242,
+    "p99": 1.9387399591505505,
+    "p99_9": 2.470389818656264,
+    "mean": 0.6808909971732646
+   },
+   "decision_ms_fresh_solver_one_rule": {
+    "n": 40,
+    "p50": 25.782499986235052,
+    "p95": 28.309429902583357,
+    "p99": 30.226051998324692,
+    "p99_9": 30.567645184230066,
+    "mean": 26.16852249193471
+   }
+  },
+  "rule_terms_removed": {
+   "full_rules": {
+    "attack_bypass_rate": {
+     "mean": 0.0,
+     "ci95_low": 0.0,
+     "ci95_high": 0.0
+    },
+    "fp_reduction_share": {
+     "mean": 0.9986085534155755,
+     "ci95_low": 0.9978153946803989,
+     "ci95_high": 0.9994011964107677
+    },
+    "bypassed_kinds": []
+   },
+   "rate_term_removed": {
+    "attack_bypass_rate": {
+     "mean": 0.16767120356687232,
+     "ci95_low": 0.15747115193452965,
+     "ci95_high": 0.17819948963091675
+    },
+    "fp_reduction_share": {
+     "mean": 0.9927482280871539,
+     "ci95_low": 0.9843797971937847,
+     "ci95_high": 0.9982259100889864
+    },
+    "bypassed_kinds": [
+     "stolen_token_flood"
+    ]
+   },
+   "injection_term_removed": {
+    "attack_bypass_rate": {
+     "mean": 0.14628913450068992,
+     "ci95_low": 0.1301829871156141,
+     "ci95_high": 0.1631241781967558
+    },
+    "fp_reduction_share": {
+     "mean": 0.9990086543251712,
+     "ci95_low": 0.9984110375161354,
+     "ci95_high": 0.9996035459763473
+    },
+    "bypassed_kinds": [
+     "evasive_injection_valid_token",
+     "injection_valid_token"
+    ]
+   },
+   "suspicious_chars_term_removed": {
+    "attack_bypass_rate": {
+     "mean": 0.08243958120172094,
+     "ci95_low": 0.07449601321059149,
+     "ci95_high": 0.09001720158114009
+    },
+    "fp_reduction_share": {
+     "mean": 0.9982133167606289,
+     "ci95_low": 0.9970440911042647,
+     "ci95_high": 0.9990082691023197
+    },
+    "bypassed_kinds": [
+     "evasive_injection_valid_token"
+    ]
+   }
+  }
+ }
+}

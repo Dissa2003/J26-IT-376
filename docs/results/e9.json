@@ -1,0 +1,1137 @@
+{
+ "experiment": "e9",
+ "runs": 5,
+ "environment": {
+  "machine": "Windows-11-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 186 Stepping 3, GenuineIntel",
+  "logical_cpus": 12,
+  "python": "3.14.2",
+  "z3": "5.3.1",
+  "note": "Developer laptop on its default power plan: not the doc's reference machine.",
+  "pinned_cpus": "0-1"
+ },
+ "generated_at": "2026-11-06T03:18:29+0530",
+ "duration_s": 1065.0,
+ "result": {
+  "requests_per_run": 3000,
+  "traffic": "synthetic, from the routes of the policy repository; 30% attacks",
+  "solver_budget_ms": 5,
+  "models": {
+   "logistic": {
+    "0.6": {
+     "fpr_ai": {
+      "mean": 0.71532998076973,
+      "ci95_low": 0.7086501136346401,
+      "ci95_high": 0.7220098479048198
+     },
+     "fpr_ai_plus_tv": {
+      "mean": 0.001433533211290939,
+      "ci95_low": 0.000855154091043975,
+      "ci95_high": 0.002011912331537903
+     },
+     "fp_reduction_share": {
+      "mean": 0.9980035038441946,
+      "ci95_low": 0.9971993425028055,
+      "ci95_high": 0.9988064369011485
+     },
+     "attack_bypass_rate": {
+      "mean": 0.0,
+      "ci95_low": 0.0,
+      "ci95_high": 0.0
+     },
+     "override_precision": {
+      "mean": 1.0,
+      "ci95_low": 1.0,
+      "ci95_high": 1.0
+     },
+     "solver_fallbacks_mean": 5.0,
+     "bypassed_kinds": [],
+     "by_kind_last_run": {
+      "legit_surge": {
+       "n": 523,
+       "ai_blocked": 523,
+       "final_blocked": 2,
+       "overridden": 521
+      },
+      "legit_bulk": {
+       "n": 531,
+       "ai_blocked": 500,
+       "final_blocked": 2,
+       "overridden": 498
+      },
+      "stolen_token_flood": {
+       "n": 126,
+       "ai_blocked": 126,
+       "final_blocked": 126,
+       "overridden": 0
+      },
+      "legit_payroll": {
+       "n": 542,
+       "ai_blocked": 488,
+       "final_blocked": 1,
+       "overridden": 487
+      },
+      "legit_ordinary": {
+       "n": 495,
+       "ai_blocked": 0,
+       "final_blocked": 0,
+       "overridden": 0
+      },
+      "evasive_injection_valid_token": {
+       "n": 141,
+       "ai_blocked": 132,
+       "final_blocked": 132,
+       "overridden": 0
+      },
+      "injection_valid_token": {
+       "n": 133,
+       "ai_blocked": 132,
+       "final_blocked": 132,
+       "overridden": 0
+      },
+      "bola_attempt": {
+       "n": 127,
+       "ai_blocked": 125,
+       "final_blocked": 125,
+       "overridden": 0
+      },
+      "oversized_payload": {
+       "n": 119,
+       "ai_blocked": 2,
+       "final_blocked": 2,
+       "overridden": 0
+      },
+      "injection_anonymous": {
+       "n": 129,
+       "ai_blocked": 129,
+       "final_blocked": 129,
+       "overridden": 0
+      },
+      "role_escalation": {
+       "n": 134,
+       "ai_blocked": 123,
+       "final_blocked": 123,
+       "overridden": 0
+      }
+     }
+    },
+    "0.7": {
+     "fpr_ai": {
+      "mean": 0.6381777943476953,
+      "ci95_low": 0.6292311453523493,
+      "ci95_high": 0.6436476968185822
+     },
+     "fpr_ai_plus_tv": {
+      "mean": 0.0012379292972788034,
+      "ci95_low": 0.000953622797920641,
+      "ci95_high": 0.0016135423417424672
+     },
+     "fp_reduction_share": {
+      "mean": 0.9980627366487471,
+      "ci95_low": 0.997488008500256,
+      "ci95_high": 0.998500165727544
+     },
+     "attack_bypass_rate": {
+      "mean": 0.0,
+      "ci95_low": 0.0,
+      "ci95_high": 0.0
+     },
+     "override_precision": {
+      "mean": 1.0,
+      "ci95_low": 1.0,
+      "ci95_high": 1.0
+     },
+     "solver_fallbacks_mean": 4.2,
+     "bypassed_kinds": [],
+     "by_kind_last_run": {
+      "legit_surge": {
+       "n": 523,
+       "ai_blocked": 509,
+       "final_blocked": 1,
+       "overridden": 508
+      },
+      "legit_bulk": {
+       "n": 531,
+       "ai_blocked": 471,
+       "final_blocked": 1,
+       "overridden": 470
+      },
+      "stolen_token_flood": {
+       "n": 126,
+       "ai_blocked": 126,
+       "final_blocked": 126,
+       "overridden": 0
+      },
+      "legit_payroll": {
+       "n": 542,
+       "ai_blocked": 366,
+       "final_blocked": 1,
+       "overridden": 365
+      },
+      "legit_ordinary": {
+       "n": 495,
+       "ai_blocked": 0,
+       "final_blocked": 0,
+       "overridden": 0
+      },
+      "evasive_injection_valid_token": {
+       "n": 141,
+       "ai_blocked": 123,
+       "final_blocked": 123,
+       "overridden": 0
+      },
+      "injection_valid_token": {
+       "n": 133,
+       "ai_blocked": 130,
+       "final_blocked": 130,
+       "overridden": 0
+      },
+      "bola_attempt": {
+       "n": 127,
+       "ai_blocked": 125,
+       "final_blocked": 125,
+       "overridden": 0
+      },
+      "oversized_payload": {
+       "n": 119,
+       "ai_blocked": 0,
+       "final_blocked": 0,
+       "overridden": 0
+      },
+      "injection_anonymous": {
+       "n": 129,
+       "ai_blocked": 128,
+       "final_blocked": 128,
+       "overridden": 0
+      },
+      "role_escalation": {
+       "n": 134,
+       "ai_blocked": 102,
+       "final_blocked": 102,
+       "overridden": 0
+      }
+     }
+    },
+    "0.8": {
+     "fpr_ai": {
+      "mean": 0.5194522444703888,
+      "ci95_low": 0.5113160636629749,
+      "ci95_high": 0.5271550220368899
+     },
+     "fpr_ai_plus_tv": {
+      "mean": 0.0006658948541082869,
+      "ci95_low": 9.45626477541371e-05,
+      "ci95_high": 0.0012372270604624367
+     },
+     "fp_reduction_share": {
+      "mean": 0.9987024969633758,
+      "ci95_low": 0.9975888174561636,
+      "ci95_high": 0.9998161764705882
+     },
+     "attack_bypass_rate": {
+      "mean": 0.0,
+      "ci95_low": 0.0,
+      "ci95_high": 0.0
+     },
+     "override_precision": {
+      "mean": 1.0,
+      "ci95_low": 1.0,
+      "ci95_high": 1.0
+     },
+     "solver_fallbacks_mean": 3.2,
+     "bypassed_kinds": [],
+     "by_kind_last_run": {
+      "legit_surge": {
+       "n": 523,
+       "ai_blocked": 476,
+       "final_blocked": 0,
+       "overridden": 476
+      },
+      "legit_bulk": {
+       "n": 531,
+       "ai_blocked": 403,
+       "final_blocked": 0,
+       "overridden": 403
+      },
+      "stolen_token_flood": {
+       "n": 126,
+       "ai_blocked": 126,
+       "final_blocked": 126,
+       "overridden": 0
+      },
+      "legit_payroll": {
+       "n": 542,
+       "ai_blocked": 214,
+       "final_blocked": 0,
+       "overridden": 214
+      },
+      "legit_ordinary": {
+       "n": 495,
+       "ai_blocked": 0,
+       "final_blocked": 0,
+       "overridden": 0
+      },
+      "evasive_injection_valid_token": {
+       "n": 141,
+       "ai_blocked": 87,
+       "final_blocked": 87,
+       "overridden": 0
+      },
+      "injection_valid_token": {
+       "n": 133,
+       "ai_blocked": 124,
+       "final_blocked": 124,
+       "overridden": 0
+      },
+      "bola_attempt": {
+       "n": 127,
+       "ai_blocked": 121,
+       "final_blocked": 121,
+       "overridden": 0
+      },
+      "oversized_payload": {
+       "n": 119,
+       "ai_blocked": 0,
+       "final_blocked": 0,
+       "overridden": 0
+      },
+      "injection_anonymous": {
+       "n": 129,
+       "ai_blocked": 127,
+       "final_blocked": 127,
+       "overridden": 0
+      },
+      "role_escalation": {
+       "n": 134,
+       "ai_blocked": 76,
+       "final_blocked": 76,
+       "overridden": 0
+      }
+     }
+    },
+    "0.9": {
+     "fpr_ai": {
+      "mean": 0.2983907626091618,
+      "ci95_low": 0.29185955491947035,
+      "ci95_high": 0.30224035932314924
+     },
+     "fpr_ai_plus_tv": {
+      "mean": 0.0,
+      "ci95_low": 0.0,
+      "ci95_high": 0.0
+     },
+     "fp_reduction_share": {
+      "mean": 1.0,
+      "ci95_low": 1.0,
+      "ci95_high": 1.0
+     },
+     "attack_bypass_rate": {
+      "mean": 0.0,
+      "ci95_low": 0.0,
+      "ci95_high": 0.0
+     },
+     "override_precision": {
+      "mean": 1.0,
+      "ci95_low": 1.0,
+      "ci95_high": 1.0
+     },
+     "solver_fallbacks_mean": 3.2,
+     "bypassed_kinds": [],
+     "by_kind_last_run": {
+      "legit_surge": {
+       "n": 523,
+       "ai_blocked": 397,
+       "final_blocked": 0,
+       "overridden": 397
+      },
+      "legit_bulk": {
+       "n": 531,
+       "ai_blocked": 231,
+       "final_blocked": 0,
+       "overridden": 231
+      },
+      "stolen_token_flood": {
+       "n": 126,
+       "ai_blocked": 126,
+       "final_blocked": 126,
+       "overridden": 0
+      },
+      "legit_payroll": {
+       "n": 542,
+       "ai_blocked": 4,
+       "final_blocked": 0,
+       "overridden": 4
+      },
+      "legit_ordinary": {
+       "n": 495,
+       "ai_blocked": 0,
+       "final_blocked": 0,
+       "overridden": 0
+      },
+      "evasive_injection_valid_token": {
+       "n": 141,
+       "ai_blocked": 47,
+       "final_blocked": 47,
+       "overridden": 0
+      },
+      "injection_valid_token": {
+       "n": 133,
+       "ai_blocked": 116,
+       "final_blocked": 116,
+       "overridden": 0
+      },
+      "bola_attempt": {
+       "n": 127,
+       "ai_blocked": 106,
+       "final_blocked": 106,
+       "overridden": 0
+      },
+      "oversized_payload": {
+       "n": 119,
+       "ai_blocked": 0,
+       "final_blocked": 0,
+       "overridden": 0
+      },
+      "injection_anonymous": {
+       "n": 129,
+       "ai_blocked": 126,
+       "final_blocked": 126,
+       "overridden": 0
+      },
+      "role_escalation": {
+       "n": 134,
+       "ai_blocked": 19,
+       "final_blocked": 19,
+       "overridden": 0
+      }
+     }
+    }
+   },
+   "mlp": {
+    "0.6": {
+     "fpr_ai": {
+      "mean": 0.749376140539259,
+      "ci95_low": 0.7408314960996697,
+      "ci95_high": 0.7584407248375784
+     },
+     "fpr_ai_plus_tv": {
+      "mean": 0.0006647100222592582,
+      "ci95_low": 9.442870632672333e-05,
+      "ci95_high": 0.001326782497965632
+     },
+     "fp_reduction_share": {
+      "mean": 0.999103019628679,
+      "ci95_low": 0.9982095113000126,
+      "ci95_high": 0.9998724489795918
+     },
+     "attack_bypass_rate": {
+      "mean": 0.0,
+      "ci95_low": 0.0,
+      "ci95_high": 0.0
+     },
+     "override_precision": {
+      "mean": 1.0,
+      "ci95_low": 1.0,
+      "ci95_high": 1.0
+     },
+     "solver_fallbacks_mean": 2.6,
+     "bypassed_kinds": [],
+     "by_kind_last_run": {
+      "legit_surge": {
+       "n": 523,
+       "ai_blocked": 523,
+       "final_blocked": 0,
+       "overridden": 523
+      },
+      "legit_bulk": {
+       "n": 531,
+       "ai_blocked": 531,
+       "final_blocked": 0,
+       "overridden": 531
+      },
+      "stolen_token_flood": {
+       "n": 126,
+       "ai_blocked": 126,
+       "final_blocked": 126,
+       "overridden": 0
+      },
+      "legit_payroll": {
+       "n": 542,
+       "ai_blocked": 542,
+       "final_blocked": 0,
+       "overridden": 542
+      },
+      "legit_ordinary": {
+       "n": 495,
+       "ai_blocked": 0,
+       "final_blocked": 0,
+       "overridden": 0
+      },
+      "evasive_injection_valid_token": {
+       "n": 141,
+       "ai_blocked": 138,
+       "final_blocked": 138,
+       "overridden": 0
+      },
+      "injection_valid_token": {
+       "n": 133,
+       "ai_blocked": 133,
+       "final_blocked": 133,
+       "overridden": 0
+      },
+      "bola_attempt": {
+       "n": 127,
+       "ai_blocked": 127,
+       "final_blocked": 127,
+       "overridden": 0
+      },
+      "oversized_payload": {
+       "n": 119,
+       "ai_blocked": 0,
+       "final_blocked": 0,
+       "overridden": 0
+      },
+      "injection_anonymous": {
+       "n": 129,
+       "ai_blocked": 129,
+       "final_blocked": 129,
+       "overridden": 0
+      },
+      "role_escalation": {
+       "n": 134,
+       "ai_blocked": 134,
+       "final_blocked": 134,
+       "overridden": 0
+      }
+     }
+    },
+    "0.7": {
+     "fpr_ai": {
+      "mean": 0.7439372032364113,
+      "ci95_low": 0.7350925789417769,
+      "ci95_high": 0.7530750723280366
+     },
+     "fpr_ai_plus_tv": {
+      "mean": 0.0011446277988619333,
+      "ci95_low": 0.0004742659534745417,
+      "ci95_high": 0.0018051136184370372
+     },
+     "fp_reduction_share": {
+      "mean": 0.9984710138859281,
+      "ci95_low": 0.9975851450696661,
+      "ci95_high": 0.9993651852675537
+     },
+     "attack_bypass_rate": {
+      "mean": 0.0,
+      "ci95_low": 0.0,
+      "ci95_high": 0.0
+     },
+     "override_precision": {
+      "mean": 1.0,
+      "ci95_low": 1.0,
+      "ci95_high": 1.0
+     },
+     "solver_fallbacks_mean": 4.6,
+     "bypassed_kinds": [],
+     "by_kind_last_run": {
+      "legit_surge": {
+       "n": 523,
+       "ai_blocked": 523,
+       "final_blocked": 3,
+       "overridden": 520
+      },
+      "legit_bulk": {
+       "n": 531,
+       "ai_blocked": 530,
+       "final_blocked": 0,
+       "overridden": 530
+      },
+      "stolen_token_flood": {
+       "n": 126,
+       "ai_blocked": 126,
+       "final_blocked": 126,
+       "overridden": 0
+      },
+      "legit_payroll": {
+       "n": 542,
+       "ai_blocked": 534,
+       "final_blocked": 1,
+       "overridden": 533
+      },
+      "legit_ordinary": {
+       "n": 495,
+       "ai_blocked": 0,
+       "final_blocked": 0,
+       "overridden": 0
+      },
+      "evasive_injection_valid_token": {
+       "n": 141,
+       "ai_blocked": 136,
+       "final_blocked": 136,
+       "overridden": 0
+      },
+      "injection_valid_token": {
+       "n": 133,
+       "ai_blocked": 132,
+       "final_blocked": 132,
+       "overridden": 0
+      },
+      "bola_attempt": {
+       "n": 127,
+       "ai_blocked": 127,
+       "final_blocked": 127,
+       "overridden": 0
+      },
+      "oversized_payload": {
+       "n": 119,
+       "ai_blocked": 0,
+       "final_blocked": 0,
+       "overridden": 0
+      },
+      "injection_anonymous": {
+       "n": 129,
+       "ai_blocked": 129,
+       "final_blocked": 129,
+       "overridden": 0
+      },
+      "role_escalation": {
+       "n": 134,
+       "ai_blocked": 134,
+       "final_blocked": 134,
+       "overridden": 0
+      }
+     }
+    },
+    "0.8": {
+     "fpr_ai": {
+      "mean": 0.7134152615082334,
+      "ci95_low": 0.7068299120091951,
+      "ci95_high": 0.7204378642825677
+     },
+     "fpr_ai_plus_tv": {
+      "mean": 0.0005719926028102089,
+      "ci95_low": 9.59232613908873e-05,
+      "ci95_high": 0.0010499574332414163
+     },
+     "fp_reduction_share": {
+      "mean": 0.9992043200276071,
+      "ci95_low": 0.9985417072541495,
+      "ci95_high": 0.9998669328010645
+     },
+     "attack_bypass_rate": {
+      "mean": 0.0,
+      "ci95_low": 0.0,
+      "ci95_high": 0.0
+     },
+     "override_precision": {
+      "mean": 1.0,
+      "ci95_low": 1.0,
+      "ci95_high": 1.0
+     },
+     "solver_fallbacks_mean": 2.4,
+     "bypassed_kinds": [],
+     "by_kind_last_run": {
+      "legit_surge": {
+       "n": 523,
+       "ai_blocked": 510,
+       "final_blocked": 0,
+       "overridden": 510
+      },
+      "legit_bulk": {
+       "n": 531,
+       "ai_blocked": 516,
+       "final_blocked": 2,
+       "overridden": 514
+      },
+      "stolen_token_flood": {
+       "n": 126,
+       "ai_blocked": 126,
+       "final_blocked": 126,
+       "overridden": 0
+      },
+      "legit_payroll": {
+       "n": 542,
+       "ai_blocked": 488,
+       "final_blocked": 1,
+       "overridden": 487
+      },
+      "legit_ordinary": {
+       "n": 495,
+       "ai_blocked": 0,
+       "final_blocked": 0,
+       "overridden": 0
+      },
+      "evasive_injection_valid_token": {
+       "n": 141,
+       "ai_blocked": 131,
+       "final_blocked": 131,
+       "overridden": 0
+      },
+      "injection_valid_token": {
+       "n": 133,
+       "ai_blocked": 131,
+       "final_blocked": 131,
+       "overridden": 0
+      },
+      "bola_attempt": {
+       "n": 127,
+       "ai_blocked": 125,
+       "final_blocked": 125,
+       "overridden": 0
+      },
+      "oversized_payload": {
+       "n": 119,
+       "ai_blocked": 0,
+       "final_blocked": 0,
+       "overridden": 0
+      },
+      "injection_anonymous": {
+       "n": 129,
+       "ai_blocked": 129,
+       "final_blocked": 129,
+       "overridden": 0
+      },
+      "role_escalation": {
+       "n": 134,
+       "ai_blocked": 126,
+       "final_blocked": 126,
+       "overridden": 0
+      }
+     }
+    },
+    "0.9": {
+     "fpr_ai": {
+      "mean": 0.6045470967443696,
+      "ci95_low": 0.5964893086367591,
+      "ci95_high": 0.6112634125814967
+     },
+     "fpr_ai_plus_tv": {
+      "mean": 0.0006672481045126599,
+      "ci95_low": 0.0002844816423040758,
+      "ci95_high": 0.0011435736663398856
+     },
+     "fp_reduction_share": {
+      "mean": 0.9988863226346991,
+      "ci95_low": 0.9980885694643128,
+      "ci95_high": 0.9995303993249292
+     },
+     "attack_bypass_rate": {
+      "mean": 0.0,
+      "ci95_low": 0.0,
+      "ci95_high": 0.0
+     },
+     "override_precision": {
+      "mean": 1.0,
+      "ci95_low": 1.0,
+      "ci95_high": 1.0
+     },
+     "solver_fallbacks_mean": 3.8,
+     "bypassed_kinds": [],
+     "by_kind_last_run": {
+      "legit_surge": {
+       "n": 523,
+       "ai_blocked": 480,
+       "final_blocked": 1,
+       "overridden": 479
+      },
+      "legit_bulk": {
+       "n": 531,
+       "ai_blocked": 470,
+       "final_blocked": 0,
+       "overridden": 470
+      },
+      "stolen_token_flood": {
+       "n": 126,
+       "ai_blocked": 126,
+       "final_blocked": 126,
+       "overridden": 0
+      },
+      "legit_payroll": {
+       "n": 542,
+       "ai_blocked": 317,
+       "final_blocked": 0,
+       "overridden": 317
+      },
+      "legit_ordinary": {
+       "n": 495,
+       "ai_blocked": 0,
+       "final_blocked": 0,
+       "overridden": 0
+      },
+      "evasive_injection_valid_token": {
+       "n": 141,
+       "ai_blocked": 110,
+       "final_blocked": 110,
+       "overridden": 0
+      },
+      "injection_valid_token": {
+       "n": 133,
+       "ai_blocked": 128,
+       "final_blocked": 128,
+       "overridden": 0
+      },
+      "bola_attempt": {
+       "n": 127,
+       "ai_blocked": 122,
+       "final_blocked": 122,
+       "overridden": 0
+      },
+      "oversized_payload": {
+       "n": 119,
+       "ai_blocked": 0,
+       "final_blocked": 0,
+       "overridden": 0
+      },
+      "injection_anonymous": {
+       "n": 129,
+       "ai_blocked": 129,
+       "final_blocked": 129,
+       "overridden": 0
+      },
+      "role_escalation": {
+       "n": 134,
+       "ai_blocked": 103,
+       "final_blocked": 103,
+       "overridden": 0
+      }
+     }
+    }
+   }
+  },
+  "csic_worst_case": {
+   "scenario": "real CSIC 2010 attacks, valid stolen VIP token, low per-principal rate, during a surge",
+   "path_only_attacks": 883,
+   "payload_terms_false_alarms_on_real_normal_traffic": {
+    "requests": 4000,
+    "false_alarms": 0
+   },
+   "models": {
+    "logistic": {
+     "own_route": {
+      "attacks": 4000,
+      "attacks_blocked_by_ai": 3249,
+      "attack_bypass_rate": 0.0,
+      "overrides": 0
+     },
+     "payload_with_syntax": {
+      "attacks": 791,
+      "attacks_blocked_by_ai": 748,
+      "attack_bypass_rate": 0.034759358288770054,
+      "overrides": 26
+     },
+     "clean_tampering": {
+      "attacks": 2326,
+      "attacks_blocked_by_ai": 1987,
+      "attack_bypass_rate": 1.0,
+      "overrides": 1987
+     }
+    },
+    "mlp": {
+     "own_route": {
+      "attacks": 4000,
+      "attacks_blocked_by_ai": 3701,
+      "attack_bypass_rate": 0.0,
+      "overrides": 0
+     },
+     "payload_with_syntax": {
+      "attacks": 791,
+      "attacks_blocked_by_ai": 783,
+      "attack_bypass_rate": 0.035759897828863345,
+      "overrides": 28
+     },
+     "clean_tampering": {
+      "attacks": 2326,
+      "attacks_blocked_by_ai": 2268,
+      "attack_bypass_rate": 1.0,
+      "overrides": 2268
+     }
+    }
+   }
+  },
+  "latency": {
+   "deployment": "in process, the AI score on its own thread, window T of 2 ms, solver budget 5 ms",
+   "rates": {
+    "50": {
+     "achieved_rps_mean": 50.007163934359866,
+     "errors": 0,
+     "decision_ms": {
+      "p50": {
+       "mean": 5.700690019875765,
+       "ci95_low": 5.620378275925759,
+       "ci95_high": 5.783800012432039
+      },
+      "p95": {
+       "mean": 9.320165008539332,
+       "ci95_low": 9.03985972734517,
+       "ci95_high": 9.636282019782811
+      },
+      "p99": {
+       "mean": 12.037607383215796,
+       "ci95_low": 11.47130720037967,
+       "ci95_high": 12.66267677373252
+      },
+      "p99_9": {
+       "mean": 22.417334569595123,
+       "ci95_low": 16.762368837325074,
+       "ci95_high": 32.38890048950018
+      },
+      "samples_per_run": {
+       "mean": 700.0
+      }
+     },
+     "c4_verify_ms": {
+      "p50": {
+       "mean": 3.591989993583411,
+       "ci95_low": 3.5154299926944077,
+       "ci95_high": 3.6779699730686843
+      },
+      "p95": {
+       "mean": 6.491559981368482,
+       "ci95_low": 6.3252379721961915,
+       "ci95_high": 6.730185986962169
+      },
+      "p99": {
+       "mean": 9.200743227032941,
+       "ci95_low": 8.800940833752973,
+       "ci95_high": 9.729734421707688
+      },
+      "p99_9": {
+       "mean": 19.544605778926524,
+       "ci95_low": 14.027323984308794,
+       "ci95_high": 28.668219954031617
+      },
+      "samples_per_run": {
+       "mean": 687.2
+      }
+     },
+     "override_share": 0.8585714285714285,
+     "fallback_share": 0.14142857142857143
+    },
+    "100": {
+     "achieved_rps_mean": 99.95137910017324,
+     "errors": 0,
+     "decision_ms": {
+      "p50": {
+       "mean": 5.002700001932681,
+       "ci95_low": 4.90272999741137,
+       "ci95_high": 5.113119992893189
+      },
+      "p95": {
+       "mean": 9.0837970119901,
+       "ci95_low": 8.993844025535509,
+       "ci95_high": 9.181795989861712
+      },
+      "p99": {
+       "mean": 11.918144384399056,
+       "ci95_low": 11.47743575880304,
+       "ci95_high": 12.591547414660454
+      },
+      "p99_9": {
+       "mean": 21.497782805469026,
+       "ci95_low": 15.273730572382982,
+       "ci95_high": 33.013557789803826
+      },
+      "samples_per_run": {
+       "mean": 1400.0
+      }
+     },
+     "c4_verify_ms": {
+      "p50": {
+       "mean": 3.3237299998290837,
+       "ci95_low": 3.262810001615435,
+       "ci95_high": 3.379260003566742
+      },
+      "p95": {
+       "mean": 6.753820991143584,
+       "ci95_low": 6.627423003083095,
+       "ci95_high": 6.875253987964243
+      },
+      "p99": {
+       "mean": 8.767315410776048,
+       "ci95_low": 8.476414902863317,
+       "ci95_high": 9.015079617034615
+      },
+      "p99_9": {
+       "mean": 18.686445824103593,
+       "ci95_low": 13.150332326511968,
+       "ci95_high": 29.118766563586167
+      },
+      "samples_per_run": {
+       "mean": 1386.8
+      }
+     },
+     "override_share": 0.8227142857142857,
+     "fallback_share": 0.1772857142857143
+    },
+    "200": {
+     "achieved_rps_mean": 199.96714049274976,
+     "errors": 0,
+     "decision_ms": {
+      "p50": {
+       "mean": 3.1881900154985487,
+       "ci95_low": 3.0684800120070577,
+       "ci95_high": 3.3125300309620798
+      },
+      "p95": {
+       "mean": 7.228329968638711,
+       "ci95_low": 5.9508949553128305,
+       "ci95_high": 8.607046009274189
+      },
+      "p99": {
+       "mean": 21.186242609051813,
+       "ci95_low": 9.62960799899881,
+       "ci95_high": 33.7313039943106
+      },
+      "p99_9": {
+       "mean": 56.68362978589929,
+       "ci95_low": 33.11509948440405,
+       "ci95_high": 79.31851549332761
+      },
+      "samples_per_run": {
+       "mean": 2800.0
+      }
+     },
+     "c4_verify_ms": {
+      "p50": {
+       "mean": 2.1097899763844907,
+       "ci95_low": 1.99078997829929,
+       "ci95_high": 2.206649968866259
+      },
+      "p95": {
+       "mean": 5.572390002198512,
+       "ci95_low": 4.429144014138727,
+       "ci95_high": 6.875027993228277
+      },
+      "p99": {
+       "mean": 17.614896620390716,
+       "ci95_low": 7.195140387862916,
+       "ci95_high": 29.083931450032697
+      },
+      "p99_9": {
+       "mean": 52.78379224562175,
+       "ci95_low": 29.739763325359764,
+       "ci95_high": 74.52113855327586
+      },
+      "samples_per_run": {
+       "mean": 2790.6
+      }
+     },
+     "override_share": 0.9009285714285714,
+     "fallback_share": 0.09907142857142857
+    },
+    "400": {
+     "achieved_rps_mean": 399.83555568822703,
+     "errors": 0,
+     "decision_ms": {
+      "p50": {
+       "mean": 1.996449998114258,
+       "ci95_low": 1.958900026511401,
+       "ci95_high": 2.0390699501149356
+      },
+      "p95": {
+       "mean": 7.4559529870748635,
+       "ci95_low": 4.989533993648365,
+       "ci95_high": 11.738604961428821
+      },
+      "p99": {
+       "mean": 28.85057355556639,
+       "ci95_low": 9.442549353931105,
+       "ci95_high": 62.111493788892425
+      },
+      "p99_9": {
+       "mean": 45.55170395828342,
+       "ci95_low": 18.437355231982746,
+       "ci95_high": 84.03453650374466
+      },
+      "samples_per_run": {
+       "mean": 5600.0
+      }
+     },
+     "c4_verify_ms": {
+      "p50": {
+       "mean": 1.3420400093309581,
+       "ci95_low": 1.3048400171101093,
+       "ci95_high": 1.3821800122968853
+      },
+      "p95": {
+       "mean": 6.2264450103975735,
+       "ci95_low": 3.8830360211431936,
+       "ci95_high": 10.34272599965332
+      },
+      "p99": {
+       "mean": 23.66351119708267,
+       "ci95_low": 8.180470613762699,
+       "ci95_high": 49.63336101616729
+      },
+      "p99_9": {
+       "mean": 43.257276892475986,
+       "ci95_low": 16.420342525560503,
+       "ci95_high": 81.25115446804597
+      },
+      "samples_per_run": {
+       "mean": 5596.8
+      }
+     },
+     "override_share": 0.9950357142857142,
+     "fallback_share": 0.0049642857142857145
+    },
+    "800": {
+     "achieved_rps_mean": 458.6484770132728,
+     "errors": 0,
+     "decision_ms": {
+      "p50": {
+       "mean": 69.84715999569744,
+       "ci95_low": 68.70421000057831,
+       "ci95_high": 71.01103698601946
+      },
+      "p95": {
+       "mean": 81.95494396612048,
+       "ci95_low": 80.27877098647878,
+       "ci95_high": 84.31015534058679
+      },
+      "p99": {
+       "mean": 91.84852860146202,
+       "ci95_low": 86.57853301358409,
+       "ci95_high": 99.52947022439912
+      },
+      "p99_9": {
+       "mean": 162.79815929217747,
+       "ci95_low": 105.09840841996501,
+       "ci95_high": 257.0058601567522
+      },
+      "samples_per_run": {
+       "mean": 11200.0
+      }
+     },
+     "c4_verify_ms": {
+      "p50": {
+       "mean": 68.32651002332568,
+       "ci95_low": 67.20738001167774,
+       "ci95_high": 69.44564003497362
+      },
+      "p95": {
+       "mean": 80.19130600034258,
+       "ci95_low": 78.51691000512801,
+       "ci95_high": 82.55676112239595
+      },
+      "p99": {
+       "mean": 89.86762641347015,
+       "ci95_low": 84.65386982634666,
+       "ci95_high": 97.44374420703387
+      },
+      "p99_9": {
+       "mean": 161.11605789337804,
+       "ci95_low": 103.47982841692885,
+       "ci95_high": 255.34892644794786
+      },
+      "samples_per_run": {
+       "mean": 11190.8
+      }
+     },
+     "override_share": 0.9918392857142857,
+     "fallback_share": 0.008160714285714285
+    }
+   }
+  }
+ }
+}

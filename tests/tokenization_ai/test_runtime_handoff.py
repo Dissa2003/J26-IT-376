@@ -97,8 +97,9 @@ def test_a_fitted_logishield_prediction_is_accepted_by_runtime_verifications_eva
         runtime = HybridVerificationService(StubModel(), threshold=0.8, model_version="engine-under-test",
                                             circuit_breaker=HybridCircuitBreaker(RuntimeLTLVerifier(timeout_ms=50), max_latency_ms=1000.0))
         result = runtime.evaluate_runtime(**handoff.evaluate_runtime_kwargs(),
-                                          metadata={"role": "admin", "action": "manage", "rate_limit": 100, "request_rate": 1})
-        assert result.decision in ("ALLOW", "BLOCK", "FALLBACK")  # Runtime Verification's own rules decide; nothing is asserted about them
+                                          facts={"principal_role": "admin", "method": "POST"})
+        assert result.decision in ("ALLOW", "BLOCK")  # with no rules loaded the AI decision stands
+        assert result.override_applied is False
         assert result.verification.execution_time_ms >= 0
 
 
@@ -107,8 +108,8 @@ def test_the_handoff_matches_the_circuit_breakers_parameters():
     handoff = to_runtime_verification_input(_prediction(score=0.95))
     kwargs = handoff.evaluate_runtime_kwargs()
     decision = HybridCircuitBreaker(RuntimeLTLVerifier(timeout_ms=50), max_latency_ms=1000.0).evaluate_hybrid_decision(
-        kwargs["event_id"], kwargs["score"], 0.8, {"role": "admin", "action": "manage", "rate_limit": 100, "request_rate": 1})
-    assert decision.decision in ("ALLOW", "BLOCK", "FALLBACK") and decision.label.value in ("anomaly", "normal")
+        kwargs["event_id"], kwargs["score"], 0.8, {"principal_role": "admin", "method": "POST"})
+    assert decision.decision == "BLOCK" and decision.label.value == "anomaly"
 
 
 def test_the_module_does_no_io_and_imports_no_other_member_code():

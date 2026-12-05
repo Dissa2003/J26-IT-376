@@ -5,6 +5,10 @@ and, for Formal Verification and Runtime Verification, against the already-fetch
 (tip `7e9f54c`) and `origin/dev` (tip `a247ba0`). Other members' code was **read only**. This
 document describes what exists today; it does not define any contract on another member's behalf.*
 
+> **Current status: connected.** C1, C2, C3 and C4 now form one inline path: `transverify.demo` drives it
+> over HTTP and through Envoy, and `tests/test_system.py` covers it in process. See the root `README.md` and
+> `docs/results/EVALUATION.md`. The sections below are the historical record of how the links were built.
+
 > **Reading guide.** Everything from "Summary" down is the original audit at `de07872` and is kept
 > unchanged as a historical record. The section dated 2026-10-21 describes the current state on the
 > integration branch; the section dated 2026-10-19 is kept as the record of Member 4 at `cf1f200`.

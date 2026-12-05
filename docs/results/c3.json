@@ -1,0 +1,53 @@
+{
+ "experiment": "c3",
+ "runs": 5,
+ "environment": {
+  "machine": "Windows-11-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 186 Stepping 3, GenuineIntel",
+  "logical_cpus": 12,
+  "python": "3.14.2",
+  "z3": "5.3.1",
+  "note": "Developer laptop on its default power plan: not the doc's reference machine.",
+  "pinned_cpus": "0-1"
+ },
+ "generated_at": "2026-11-06T03:18:57+0530",
+ "duration_s": 28.2,
+ "result": {
+  "grounding": {
+   "facts_checked": 12000,
+   "wrong": 0,
+   "correctness": 1.0
+  },
+  "eta": {
+   "requests": 1500,
+   "correlation_eta_with_override": -0.9335284646076686,
+   "eta_mean_when_override": 0.16410115156856153,
+   "eta_mean_when_no_override": 1.1701538679273866,
+   "eta_mean_by_kind": {
+    "bola_attempt": 1.4114830187247338,
+    "injection_valid_token": 1.0058886324709306,
+    "legit_bulk": 0.2031681070674302,
+    "legit_payroll": 0.13880625853896023,
+    "legit_surge": 0.15522952724287006,
+    "role_escalation": 1.3977733434792272,
+    "stolen_token_flood": 0.8402828251410619
+   },
+   "advisory": "eta does not decide; a negative correlation means requests near a permitting rule are the ones Z3 proves"
+  },
+  "explanation_deletion": {
+   "eta_drop_removing_top_token": 0.36559038315184134,
+   "eta_drop_removing_random_token": 0.0032425411252614647,
+   "mann_whitney": {
+    "u": 342918.0,
+    "z": 27.597162863062078,
+    "p_value": 1.203457209535086e-167
+   }
+  },
+  "vocabulary_under_fuzz": {
+   "fuzzed_tokens": 50000,
+   "vocabulary_size_before": 25,
+   "vocabulary_size_after": 25,
+   "heap_growth_kb": 0.03125
+  }
+ }
+}

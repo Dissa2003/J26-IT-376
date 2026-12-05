@@ -200,7 +200,7 @@ pip install -r tokenization_ai\requirements-ml.txt     # numpy>=1.26
 The commands below call `.venv\Scripts\python.exe` directly so activation is optional.
 Run everything from the repository root.
 
-## 6. Running the backend, API and browser demo
+## 6. Running the backend and API
 
 **Start the service** (binds to `127.0.0.1:8004` only; no authentication — local use):
 
@@ -210,10 +210,11 @@ Run everything from the repository root.
 
 | URL | Purpose |
 |---|---|
-| `http://127.0.0.1:8004/demo` | Browser demonstration (static HTML/CSS/JS, same origin) |
 | `http://127.0.0.1:8004/health` | `{"status":"ok","service":"tokenization_ai","ready":true}`; 503 if the model/vocabulary is not ready |
-| `http://127.0.0.1:8004/docs` | Auto-generated OpenAPI page |
+| `http://127.0.0.1:8004/docs` | Auto-generated API documentation |
 | `POST http://127.0.0.1:8004/v1/analyze` | Analysis endpoint |
+
+This service has no browser UI; use the API or the console demonstration below.
 
 **`POST /v1/analyze`** request body:
 
@@ -252,54 +253,11 @@ what the model receives.
 .venv\Scripts\python.exe -m tokenization_ai.demo     # console run of the two synthetic fixtures with timings
 ```
 
-## 7. Two-minute PP1 demonstration
+## 7. Console demonstration
 
-Everything below was exercised in earlier verified runs; scores and counts are deterministic
-for the bundled demo model. **Say at the start:** *"All data is synthetic, rules are mock,
-and the model is fitted on two synthetic examples. This demonstrates the pipeline, not
-real-world detection."*
-
-**Preparation (before the panel):** `.venv\Scripts\python.exe -m tokenization_ai`, open
-`http://127.0.0.1:8004/demo`. Keep a recorded backup of this run.
-
-### Function 1 — Input fusion, privacy masking and normalization (~60 s)
-
-1. Select **Suspicious API request** (mock rule fixture is labelled "not genuine Formal Verification
-   output").
-2. In *Request sent to the API* point out the raw synthetic `Authorization` header and
-   `password`. Click **Analyze**.
-3. Show, in order: **Input context** → **Input fusion** (1 rule, "Verified by this service:
-   no") → **Privacy masking & normalization**.
-
-**Expected (verified earlier):** *Fields masked: 2* (`headers.authorization`,
-`payload.password`); representation shows `[MASKED_AUTH]` and `[MASKED_SECRET]`; header name
-lower-cased (`authorization`); raw secrets absent from every response-derived panel.
-
-**Concepts:** privacy-by-design masking with provenance, event-level fusion, normalization,
-fail-closed output projection.
-
-### Function 2 — Structure-aware tokenization, tensorization and prediction (~60 s)
-
-1. Stay on the same result; scroll to **Structure-aware tokenization**: show the colored
-   token roles (control / API literal / **masked** / rule literal).
-2. **Tensor preparation**: 44 real tokens in a fixed length of 128, 84 padded.
-3. **Lightweight AI prediction**: score and per-stage timings.
-4. Select **Benign**, click **Analyze**, compare.
-
-**Expected (verified earlier):** suspicious → 44 tokens, score ≈ **0.9991**; benign → 26
-tokens, score ≈ **0.0016**; total pipeline time a fraction of a millisecond.
-
-**Concepts:** authoritative token roles, namespaced vocabulary, fixed-size tensors, hashed
-n-gram logistic regression.
-
-**What the score is — say this out loud:** it separates the two bundled fixtures because
-the model was fitted on exactly those two. It is a *demonstration that the stages are wired
-end to end*, not a detection capability. In an informal 5-input probe during the audit a
-normal login scored higher than attack-like requests; do not describe the score as accuracy.
-
-**Likely viva questions:** why path-based provenance instead of text matching? What happens to
-a secret under an unrecognized key? Why no embeddings? How is truncation kept safe for rules?
-What do 0.34 ms (current code; 0.32 ms before the D3 masking fix) include and exclude? What would KPI 5 need?
+Run `.venv\Scripts\python.exe -m tokenization_ai.demo` to execute the two synthetic fixtures
+and print stage timings. The fixtures and scores demonstrate that the pipeline is wired
+together; they are not evidence of real-world detection accuracy.
 
 ## 8. Tests and research evidence
 
@@ -437,15 +395,13 @@ original evidence — use an empty directory):
 | `ModuleNotFoundError: numpy` (tests or service) | NumPy is not in root `requirements.txt`. `pip install -r tokenization_ai\requirements-ml.txt` |
 | `No module named tokenization_ai` | Run from the repository root (`...\J26-IT-376`); `python -m` resolves the package from the current directory |
 | `[Errno 10048]` / port 8004 in use | An earlier server is still running. Stop it, or find it with `Get-NetTCPConnection -LocalPort 8004` |
-| `/demo` shows "Demo scenarios unavailable" | The page loaded but `/demo/assets/scenarios.json` failed; reload, confirm the server is on 127.0.0.1:8004 and check `/health` |
+| `/health` returns 503 / `model_not_ready` | Vocabulary or model not fitted; the default service fits both at start-up, so restart the process |
 | Analyze fails: "Could not reach the LogiShield service" | Server not running or a different port; start it as in §6 |
-| `/health` returns 503 / `model_not_ready` | Vocabulary or model not fitted; the default demo service fits both at start-up, so restart the process |
 | `411 length_required` from a custom client | The endpoint requires a `Content-Length` header; chunked uploads are rejected |
 | `422 invalid_event_id` | `event_id` must be 1–64 characters of letters, digits, `.`, `_`, `:` or `-` |
 | `422 input_contract_violation` | Missing `metadata.method`/`path`, non-object payload, rule without `rule_id`, or `threat_score` outside 0–1 |
 | `422 pipeline_input_rejected` | Mandatory framing plus the full rule segment exceeds `max_length` (128) |
 | Evaluation CLI "refusing to overwrite" | Intentional: reports and pre-run manifests are never overwritten; use an empty directory |
-| Browser blocks the page | The demo ships a strict Content-Security-Policy; use the page from `http://127.0.0.1:8004/demo` directly (not an iframe or file://) |
 
 ## 11. File map
 

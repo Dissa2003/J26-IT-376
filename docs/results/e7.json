@@ -1,0 +1,107 @@
+{
+ "experiment": "e7",
+ "runs": 5,
+ "environment": {
+  "machine": "Windows-11-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 186 Stepping 3, GenuineIntel",
+  "logical_cpus": 12,
+  "python": "3.14.2",
+  "z3": "5.3.1",
+  "note": "Developer laptop on its default power plan: not the doc's reference machine.",
+  "pinned_cpus": "0-1"
+ },
+ "generated_at": "2026-11-06T02:57:00+0530",
+ "duration_s": 214.6,
+ "result": {
+  "round_trip": {
+   "repository_files": 1,
+   "generated_rules": 1000,
+   "passed": 1001,
+   "total": 1001,
+   "rate": 1.0,
+   "failures": []
+  },
+  "seeded_conflicts": {
+   "cases": 500,
+   "conflict": {
+    "tp": 78,
+    "fp": 0,
+    "fn": 0,
+    "tn": 422,
+    "precision": 1.0,
+    "recall": 1.0
+   },
+   "dead_rule": {
+    "tp": 101,
+    "fp": 0,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0
+   }
+  },
+  "scaling": [
+   {
+    "rules": 10,
+    "static_check_passed": true,
+    "pairs_checked": 0,
+    "parse_ms_median": 2.1099000005051494,
+    "static_check_ms_median": 12.456200085580349,
+    "checker_build_ms_median": 60.77360000927001,
+    "decision_ms_p50": 0.6074000848457217,
+    "decision_ms_p95": 1.172899967059493,
+    "decision_ms_p99": 2.060700091533363,
+    "decision_outcomes": {
+     "NOT_ENTAILED": 711,
+     "ALLOW_ENTAILED": 189
+    }
+   },
+   {
+    "rules": 100,
+    "static_check_passed": true,
+    "pairs_checked": 0,
+    "parse_ms_median": 21.306700073182583,
+    "static_check_ms_median": 75.58740000240505,
+    "checker_build_ms_median": 450.0321999657899,
+    "decision_ms_p50": 0.582000007852912,
+    "decision_ms_p95": 1.18090002797544,
+    "decision_ms_p99": 2.377800061367452,
+    "decision_outcomes": {
+     "NOT_ENTAILED": 761,
+     "ALLOW_ENTAILED": 139
+    }
+   },
+   {
+    "rules": 1000,
+    "static_check_passed": true,
+    "pairs_checked": 0,
+    "parse_ms_median": 466.418799944222,
+    "static_check_ms_median": 994.4501999998465,
+    "checker_build_ms_median": 6824.269999982789,
+    "decision_ms_p50": 1.0730999056249857,
+    "decision_ms_p95": 7.980499998666346,
+    "decision_ms_p99": 25.59599990490824,
+    "decision_outcomes": {
+     "NOT_ENTAILED": 764,
+     "UNKNOWN": 2,
+     "ALLOW_ENTAILED": 134
+    }
+   },
+   {
+    "rules": 5000,
+    "static_check_passed": true,
+    "pairs_checked": 0,
+    "parse_ms_median": 1219.1134000895545,
+    "static_check_ms_median": 4727.854800061323,
+    "checker_build_ms_median": 42343.095600022934,
+    "decision_ms_p50": 3.4562000073492527,
+    "decision_ms_p95": 17.200300004333258,
+    "decision_ms_p99": 30.54770000744611,
+    "decision_outcomes": {
+     "NOT_ENTAILED": 759,
+     "UNKNOWN": 3,
+     "ALLOW_ENTAILED": 138
+    }
+   }
+  ]
+ }
+}

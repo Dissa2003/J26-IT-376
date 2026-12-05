@@ -25,7 +25,7 @@ Content-Type: application/json
 | Where | URL |
 |---|---|
 | Policy service directly | `http://127.0.0.1:8002/api/v1/verify-request` |
-| Through the LogiShield dashboard proxy | `http://127.0.0.1:8010/api/v1/verify-request` |
+| Through the tokenizer API proxy | `http://127.0.0.1:8010/api/v1/verify-request` |
 
 Start both services with `scripts\start_demo.ps1`, or the policy service alone with `python -m api`.
 

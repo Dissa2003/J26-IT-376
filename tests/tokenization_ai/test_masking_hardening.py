@@ -305,14 +305,34 @@ def test_service_trace_records_counts_only():
 
 def test_existing_demo_scenarios_keep_their_masking_and_roles():
     client = TestClient(create_app(_build_demo_service()))
-    scenarios = {
-        s["id"]: s["request"]
-        for s in json.loads(
-            (__import__("pathlib").Path("tokenization_ai/static/scenarios.json")).read_text(encoding="utf-8")
-        )["scenarios"]
-    }
-    benign = client.post("/v1/analyze", json=scenarios["benign"]).json()
-    suspicious = client.post("/v1/analyze", json=scenarios["suspicious"]).json()
+    benign = client.post("/v1/analyze", json={
+        "context": {
+            "event_id": "demo-benign-1",
+            "metadata": {"method": "GET", "path": "/orders/123"},
+            "payload": {"amount": 25, "currency": "USD"},
+        },
+        "rule_source": "none",
+    }).json()
+    suspicious = client.post("/v1/analyze", json={
+        "context": {
+            "event_id": "demo-suspicious-1",
+            "metadata": {
+                "method": "POST",
+                "path": "/login",
+                "headers": {"Authorization": "Bearer demo-not-a-real-token"},
+            },
+            "payload": {
+                "username": "admin",
+                "password": "hunter2",
+                "q": "' OR 1=1 --",
+            },
+        },
+        "rule_source": "mock_fixture",
+        "rule_info": {
+            "event_id": "demo-suspicious-1",
+            "rules": [{"rule_id": "MOCK-R-SQLI", "severity": "high"}],
+        },
+    }).json()
     assert benign["masking"]["masked_field_count"] == 0
     assert suspicious["masking"]["masked_field_count"] == 2
     assert suspicious["masked_representation"]["headers"]["authorization"] == MASKED_AUTH

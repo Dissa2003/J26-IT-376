@@ -93,7 +93,7 @@ not the `"Allow(P1)"` strings this section originally described.
 | 3 | **Identity naming** | `rule_id` | `policy_id` (inputs); embedded inside FOL strings in outputs | Preservation of policy identity must be decided (§3.2) |
 | 4 | **Applicability to a request** | Rules are assumed to apply to the event they accompany | No mapping from an HTTP request (`method`, `path`, headers, payload) to a policy's `subject`/`action`/`resource` | Nobody currently decides *which* policies are relevant to *this* request |
 | 5 | **Verdict semantics** | None; rules are inert tokens | `overall_valid` and `consistency_result.status` for the whole set, `is_valid` / `rule_status` per policy; a contradictory set returns HTTP 200, only a direct Allow/Deny conflict returns HTTP 400 | LogiShield can now receive non-valid reports over HTTP 200; what they should mean to the model is still open (§3.3) |
-| 6 | **Pipeline wiring** | consumed by an adapter | standalone FastAPI policy service (`api/routes.py`) on port 8002; the LogiShield app proxies its dashboard policy calls to that service | Cross-component rule delivery remains a separate contract |
+| 6 | **Pipeline wiring** | consumed by an adapter | standalone FastAPI policy service (`api/routes.py`) on port 8002; the LogiShield app proxies policy API calls to that service | Cross-component rule delivery remains a separate contract |
 
 Observations Formal Verification should confirm (read from the code; not asserted as defects): the path
 used by `routes.py` (`PolicyVerificationEngine.process_and_verify`) derives SAT/UNSAT from the

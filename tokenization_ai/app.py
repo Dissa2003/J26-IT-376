@@ -58,19 +58,22 @@ import re
 import urllib.parse
 import httpx
 from enum import Enum
-from pathlib import Path
 from typing import Any, Literal
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import HTMLResponse, JSONResponse, Response
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from shared_contracts.config import get_settings
+from shared_contracts.rule_sync import RuleBundleSubscriber
+from shared_contracts.unified_context import UnifiedContext
+
+from .alignment import AlignmentService, EtaResult
+from .grounding import GroundedFacts, RuleVocabulary, ground_context
 from shared_contracts.models import ErrorResponse
 
 from .adapters import InputContractError, to_unified_api_context, to_verified_rule_info
-from .dashboard import install_dashboard
 from .demo import _build_demo_service
 from .masking import MASKED_AUTH, MASKED_IP, MASKED_PII, MASKED_SECRET
 from .metrics import runtime_metrics_from_trace
@@ -79,25 +82,6 @@ from .service import TokenizationAIService
 from .tokenizer import TOKEN_ROLE_LITERAL_API, TOKEN_ROLE_LITERAL_RULE
 
 log = logging.getLogger("tokenization_ai")
-
-# Static demo client (presentation only; see static/demo.js). Served from the
-# same origin as the API so no CORS or third-party origin is involved.
-_STATIC_DIR = Path(__file__).parent / "static"
-_DEMO_ASSETS = {
-    "demo.css": "text/css; charset=utf-8",
-    "demo.js": "text/javascript; charset=utf-8",
-    "scenarios.json": "application/json",
-    "favicon.svg": "image/svg+xml",
-}
-_DEMO_HEADERS = {
-    "Content-Security-Policy": (
-        "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
-        "img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
-    ),
-    "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "no-referrer",
-    "Cache-Control": "no-store",
-}
 
 CONTRACT_VERSION = "logishield-analysis-v2"
 
@@ -166,6 +150,10 @@ class RuleSource(str, Enum):
     NONE = "none"
     MOCK_FIXTURE = "mock_fixture"
     VERIFIED = "verified"
+
+
+class ContextRequest(BaseModel):
+    context: UnifiedContext
 
 
 class AnalyzeRequest(BaseModel):
@@ -326,6 +314,9 @@ def create_app(
     model_note: str | None = None,
     policy_url: str | None = None,
     ingestion_url: str | None = None,
+    rule_vocabulary: RuleVocabulary | None = None,
+    alignment: AlignmentService | None = None,
+    rule_subscribers: list[RuleBundleSubscriber] | None = None,
 ) -> FastAPI:
     """Build the app. ``service`` is injectable; the default is the PP1 demo service."""
     if service is None:
@@ -334,7 +325,21 @@ def create_app(
     else:
         note = model_note or INJECTED_MODEL_NOTE
 
-    app = FastAPI(title="tokenization_ai")
+    vocabulary = rule_vocabulary or RuleVocabulary()
+    aligned = alignment or AlignmentService()
+    subscribers = (
+        rule_subscribers
+        if rule_subscribers is not None
+        else [
+            RuleBundleSubscriber(vocabulary, get_settings().policy_url),
+            RuleBundleSubscriber(aligned, get_settings().policy_url),
+        ]
+    )
+    app = FastAPI(
+        title="tokenization_ai",
+        on_startup=[subscriber.start for subscriber in subscribers],
+        on_shutdown=[subscriber.stop for subscriber in subscribers],
+    )
     policy_base_url = (policy_url or get_settings().policy_url).rstrip("/")
     ingestion_base_url = (ingestion_url or get_settings().ingestion_url).rstrip("/")
 
@@ -380,20 +385,15 @@ def create_app(
         }
         return JSONResponse(status_code=200 if ready else 503, content=body)
 
-    @app.get("/demo", include_in_schema=False)
-    def demo_page():
-        return HTMLResponse(
-            (_STATIC_DIR / "index.html").read_text(encoding="utf-8"), headers=_DEMO_HEADERS
-        )
+    @app.post("/v1/ground", response_model=GroundedFacts)
+    def ground(request: ContextRequest) -> GroundedFacts:
+        """Deterministic typed facts for the entailment check (inline path)."""
+        return ground_context(request.context, vocabulary.sorts, vocabulary.rule_version)
 
-    @app.get("/demo/assets/{name}", include_in_schema=False)
-    def demo_asset(name: str):
-        media_type = _DEMO_ASSETS.get(name)  # fixed allowlist; no path joining on input
-        if media_type is None:
-            return _error(404, "not_found", "Unknown demo asset.")
-        return Response(
-            (_STATIC_DIR / name).read_bytes(), media_type=media_type, headers=_DEMO_HEADERS
-        )
+    @app.post("/v1/eta", response_model=EtaResult)
+    def eta(request: ContextRequest) -> EtaResult:
+        """Advisory neural-symbolic deviation and explanation (shadow path, never decides)."""
+        return aligned.analyze(request.context)
 
     @app.post(
         "/v1/analyze",
@@ -466,15 +466,13 @@ def create_app(
 
         return _build_response(request.rule_source, rule_info, result, trace, note, service)
 
-    install_dashboard(app)  # additive: GET /dashboard only; /demo and /v1/analyze unchanged
-
     @app.api_route(
         "/api/v1/{path:path}",
         methods=["GET", "POST"],
         include_in_schema=False,
     )
     async def policy_proxy(path: str, request: Request):
-        """Proxy dashboard policy calls to the standalone policy service."""
+        """Proxy API policy calls to the standalone policy service."""
         try:
             body = await request.body()
             async with httpx.AsyncClient() as client:
@@ -505,7 +503,7 @@ def create_app(
         include_in_schema=False,
     )
     async def ingestion_proxy(path: str, request: Request):
-        """Proxy dashboard ingestion calls to the standalone ingestion service."""
+        """Proxy API ingestion calls to the standalone ingestion service."""
         try:
             body = await request.body()
             clean_path = path.strip("/")

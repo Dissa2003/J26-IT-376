@@ -122,12 +122,12 @@ class InMemoryBroker(EventProducer, EventConsumer):
 
 
 class RingBufferBroker(InMemoryBroker):
-    """Bounded, lock-free hot-path buffer using threat-weighted eviction.
+    """Bounded hot-path buffer for the legacy ``/v1/ingest`` path, with tiered eviction.
 
-    ``collections.deque`` append and popleft operations are atomic under
-    CPython. The producer therefore performs no explicit locking. TWDE routes
-    low-threat arrivals to overflow first and protects high-threat arrivals by
-    evicting the oldest low-threat buffered event when possible.
+    Low-threat arrivals go to overflow first and high-threat arrivals evict the
+    oldest low-threat buffered event when possible. A lock guards the buffer because
+    eviction deletes by index while the drain thread pops. The research doc's TWDE
+    priority policy is :class:`ingestion.twde.TWDEBuffer`, used by the v2 pipeline.
     """
 
     def __init__(
@@ -158,6 +158,7 @@ class RingBufferBroker(InMemoryBroker):
         self._low_threat_threshold = low_threat_threshold
         self._wake = threading.Event()
         self._stopped = threading.Event()
+        self._buffer_lock = threading.Lock()
         self._buffered = 0
         self._evicted = 0
         self._worker = threading.Thread(
@@ -178,22 +179,26 @@ class RingBufferBroker(InMemoryBroker):
         return self._evicted
 
     def publish(self, event: RawEvent) -> None:
-        """Apply TWDE and enqueue an event without acquiring a producer lock."""
+        """Apply tiered eviction and enqueue an event."""
         incoming_score = extract_threat_score(event.payload)
-        was_full = len(self._buffer) == self._buffer_maxlen
-        if was_full:
-            if incoming_score < self._low_threat_threshold:
-                self._spill(event)
-                return
-            evicted_index = self._find_eviction_index()
-            evicted = self._buffer[evicted_index]
-            del self._buffer[evicted_index]
-            self._evicted += 1
-            self._buffered -= 1
-            self._spill(evicted)
-        self._buffer.append(event)
-        self._buffered += 1
-        self._wake.set()
+        spilled: RawEvent | None = None
+        with self._buffer_lock:
+            if len(self._buffer) == self._buffer_maxlen:
+                if incoming_score < self._low_threat_threshold:
+                    spilled, event = event, None
+                else:
+                    evicted_index = self._find_eviction_index()
+                    spilled = self._buffer[evicted_index]
+                    del self._buffer[evicted_index]
+                    self._evicted += 1
+                    self._buffered -= 1
+            if event is not None:
+                self._buffer.append(event)
+                self._buffered += 1
+        if spilled is not None:
+            self._spill(spilled)
+        if event is not None:
+            self._wake.set()
 
     def _find_eviction_index(self) -> int:
         """Choose the oldest low-threat event, protecting high-threat entries."""
@@ -230,7 +235,8 @@ class RingBufferBroker(InMemoryBroker):
         while not self._stopped.is_set() or self._buffer:
             event: RawEvent | None = None
             try:
-                event = self._buffer.popleft()
+                with self._buffer_lock:
+                    event = self._buffer.popleft()
             except IndexError:
                 self._wake.wait(self._poll_interval)
                 self._wake.clear()

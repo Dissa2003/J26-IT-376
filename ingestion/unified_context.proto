@@ -1,0 +1,39 @@
+// UnifiedContext v2 (research doc, Section 7.1.6). Fields 1-16 are the documented
+// contract; 17-19 are additive. The Python message classes are built from an
+// equivalent descriptor in ingestion/unified_context_proto.py because protoc is not
+// part of the project toolchain; a test checks both definitions stay identical.
+syntax = "proto3";
+
+package transverify.ingest.v2;
+
+enum ScoreStatus { SCORE_UNSPECIFIED = 0; PRESENT = 1; MISSING = 2; LATE = 3; }
+enum Method { METHOD_UNSPECIFIED = 0; GET = 1; POST = 2; PUT = 3; PATCH = 4; DELETE = 5; }
+
+message MaskedField { string json_path = 1; string pii_class = 2; uint32 length = 3; }
+message Structure { uint32 node_count = 1; uint32 max_depth = 2; uint32 array_count = 3;
+                    uint32 body_bytes = 4; float srr = 5; }
+message SessionEvent { string route_template = 1; Method method = 2; }
+
+message UnifiedContext {
+  fixed64 event_id = 1;
+  uint64 recv_ts_ns = 2;
+  ScoreStatus y_status = 3;
+  float ai_score = 4;                      // valid only if y_status == PRESENT
+  Method method = 5;
+  string route_template = 6;               // e.g. /api/v2/financial/orders/checkout
+  string principal_role = 7;               // from verified JWT claims only
+  string account_tier = 8;
+  bool auth_valid = 9;
+  uint32 principal_rate_rps = 10;          // sliding 1 s window per token subject
+  uint32 endpoint_rate_rps = 11;
+  map<string, double> numeric_fields = 12; // non-PII numeric body fields
+  repeated MaskedField masked = 13;
+  Structure structure = 14;
+  repeated float dense_features = 15;      // see the feature dictionary
+  uint32 schema_version = 16;
+  bool parse_ok = 17;                      // false means no override
+  repeated SessionEvent history = 18;      // most recent first, for LTLf rules
+  bytes masked_body = 19;                  // masked JSON, for the shadow path
+  uint32 injection_signals = 20;           // attack signatures seen in the query and body
+  uint32 suspicious_chars = 21;            // injection metacharacters in the same strings
+}

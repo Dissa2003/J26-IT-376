@@ -17,7 +17,8 @@ function Stop-Tree($processId, $label) {
 if (Test-Path -LiteralPath $pidFile -PathType Leaf) {
     try {
         $saved = Get-Content -LiteralPath $pidFile -Raw | ConvertFrom-Json
-        Stop-Tree $saved.dashboard_pid "Dashboard"
+        $tokenizerPid = if ($null -ne $saved.tokenizer_pid) { $saved.tokenizer_pid } else { $saved.dashboard_pid }
+        Stop-Tree $tokenizerPid "Tokenizer API"
         Stop-Tree $saved.policy_pid "Policy service"
         Stop-Tree $saved.ingestion_pid "Ingestion service"
     } catch {

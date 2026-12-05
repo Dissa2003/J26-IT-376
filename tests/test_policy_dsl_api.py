@@ -13,7 +13,7 @@ client = TestClient(app)
 RULES = """
 rule checkout_vip [override_eligible]:
     allow if role == "enterprise_customer" and method == "POST" and path == "/checkout"
-        and auth_valid and principal_rate <= 20 and body_bytes <= 65536;
+        and auth_valid and principal_rate <= 20 and body_bytes <= 65536 and injection_signals == 0;
 """
 CONFLICT = RULES + 'rule deny_flood: deny if path == "/checkout" and principal_rate_rps > 10;'
 FACTS = {
@@ -22,6 +22,7 @@ FACTS = {
     "route_template": "/checkout",
     "auth_valid": True,
     "principal_rate_rps": 4,
+    "injection_signals": 0,
     "structure": {"body_bytes": 300},
 }
 

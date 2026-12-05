@@ -94,6 +94,12 @@ def test_benign_request_returns_full_analysis(client):
     assert body["timings"]["total_elapsed_ms"] >= 0
 
 
+def test_browser_pages_are_removed_but_api_docs_remain(client):
+    for path in ("/demo", "/dashboard", "/demo/assets/demo.js", "/dashboard/assets/app.js"):
+        assert client.get(path).status_code == 404
+    assert client.get("/docs").status_code == 200
+
+
 def test_suspicious_request_scores_higher_than_benign_on_demo_fixtures(client):
     benign = _post(client, {"context": BENIGN, "rule_source": "none"}).json()
     suspicious = _post(

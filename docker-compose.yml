@@ -6,8 +6,9 @@ services:
   api_gateway:
     <<: *svc
     build: { context: ., args: { MODULE: api_gateway } }
+    environment: { EXT_PROC_PORT: "9000" }
     ports: ["8000:8000"]
-    depends_on: [ingestion]
+    depends_on: [ingestion, tokenization_ai, ai_waf, engine]
   ingestion:
     <<: *svc
     build: { context: ., args: { MODULE: ingestion } }
@@ -16,6 +17,7 @@ services:
   policy_verification:
     <<: *svc
     build: { context: ., args: { MODULE: api } }
+    environment: { POLICY_BOOTSTRAP_DIR: "src/policy_verifier/policies" }
     ports: ["8002:8002"]
   engine:
     <<: *svc
@@ -23,6 +25,41 @@ services:
     ports: ["8003:8003"]
   redis:
     image: redis:7-alpine
+  tokenization_ai:
+    <<: *svc
+    build: { context: ., args: { MODULE: tokenization_ai } }
+    environment: { TV_BIND_HOST: "0.0.0.0" }
+    ports: ["8010:8010"]
+    depends_on: [policy_verification]
+  ai_waf:
+    <<: *svc
+    build: { context: ., args: { MODULE: ai_waf } }
+    environment: { AIWAF_ALLOW_SIMULATION: "1" }
+    ports: ["8005:8005"]
+  # A self-signed certificate for the edge; replace it with a real one in any real deployment.
+  edge_certs:
+    image: alpine/openssl:3.3.2
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        test -f /certs/edge.key || openssl req -x509 -newkey rsa:2048 -nodes -days 365
+        -subj /CN=localhost -keyout /certs/edge.key -out /certs/edge.crt
+        && chmod 644 /certs/edge.key
+    volumes: [edge_certs:/certs]
+  envoy:
+    image: envoyproxy/envoy:v1.31.10
+    command: ["envoy", "-c", "/etc/envoy/envoy.yaml", "--log-level", "warning"]
+    volumes:
+      - ./deploy/envoy.yaml:/etc/envoy/envoy.yaml:ro
+      - edge_certs:/certs:ro
+    ports: ["8443:8443"]
+    depends_on:
+      edge_certs: { condition: service_completed_successfully }
+      api_gateway: { condition: service_started }
+      mock_webhook: { condition: service_started }
   mock_webhook:
     image: mendhak/http-https-echo:31
     environment: { HTTP_PORT: "8080" }
+
+volumes:
+  edge_certs:

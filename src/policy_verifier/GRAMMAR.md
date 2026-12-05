@@ -81,7 +81,7 @@ attribute names.
 
 Attribute names are the UnifiedContext v2 fields: `method` (one of GET, POST,
 PUT, PATCH, DELETE), `route_template`, `principal_role`, `account_tier`,
-`auth_valid`, `principal_rate_rps`, `endpoint_rate_rps`, `body_bytes`,
+`auth_valid`, `principal_rate_rps`, `endpoint_rate_rps`, `injection_signals`, `suspicious_chars`, `body_bytes`,
 `node_count`, `max_depth` and `array_count`. The aliases `role`, `tier`,
 `path`/`route`, `principal_rate`, `endpoint_rate` and
 `payload_size`/`body_size` are mapped to these names when parsed. Any other
@@ -119,7 +119,7 @@ the AI score it corrects.
 | Shadowed: a rule lies wholly inside a rule with the opposite effect | blocking |
 | Redundant: a rule lies wholly inside a rule with the same effect | warning |
 | Privilege widening against a baseline: a request becomes allowed that was not allowed before | blocking, or info with `approved_widening` |
-| `override_eligible` lint: the rule must be an allow rule, require `auth_valid`, fix one `route_template` and one `method`, and bound `principal_rate_rps` and `body_bytes` from above | blocking |
+| `override_eligible` lint: the rule must be an allow rule, require `auth_valid`, fix one `route_template` and one `method`, and bound `principal_rate_rps`, `body_bytes` and `injection_signals` from above | blocking |
 | Solver `unknown` on any check | blocking |
 
 Overlap counts as a contradiction rather than "deny wins" for safety. For a

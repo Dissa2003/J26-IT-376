@@ -1,6 +1,5 @@
 param(
-    [switch]$Reload,
-    [switch]$NoBrowser
+    [switch]$Reload
 )
 
 $ErrorActionPreference = "Stop"
@@ -84,11 +83,11 @@ if (-not (Wait-Http200 "http://127.0.0.1:8002/" "Policy service")) {
 $env:POLICY_URL = "http://127.0.0.1:8002"
 $env:INGESTION_URL = "http://127.0.0.1:8001"
 $reloadArgument = if ($Reload) { " --reload" } else { "" }
-$dashboardCommand = "`$Host.UI.RawUI.WindowTitle = 'LogiShield dashboard :8010'; Set-Location '$repoRoot'; `$env:POLICY_URL = 'http://127.0.0.1:8002'; `$env:INGESTION_URL = 'http://127.0.0.1:8001'; & '$python' -m uvicorn tokenization_ai.app:app --host 127.0.0.1 --port 8010$reloadArgument"
-$dashboardProcess = Start-VisibleService "LogiShield dashboard :8010" $dashboardCommand
+$tokenizerCommand = "`$Host.UI.RawUI.WindowTitle = 'LogiShield tokenizer API :8010'; Set-Location '$repoRoot'; `$env:POLICY_URL = 'http://127.0.0.1:8002'; `$env:INGESTION_URL = 'http://127.0.0.1:8001'; & '$python' -m uvicorn tokenization_ai.app:app --host 127.0.0.1 --port 8010$reloadArgument"
+$tokenizerProcess = Start-VisibleService "LogiShield tokenizer API :8010" $tokenizerCommand
 
-if (-not (Wait-Http200 "http://127.0.0.1:8010/health" "Dashboard")) {
-    Stop-StartedProcess $dashboardProcess.Id
+if (-not (Wait-Http200 "http://127.0.0.1:8010/health" "Tokenizer API")) {
+    Stop-StartedProcess $tokenizerProcess.Id
     Stop-StartedProcess $policyProcess.Id
     Stop-StartedProcess $ingestionProcess.Id
     exit 4
@@ -102,13 +101,13 @@ try {
     $smokeResponse = Invoke-WebRequest -Uri "http://127.0.0.1:8010/api/v1/verify-text" `
         -Method Post -ContentType "application/json" -Body $smokeBody -UseBasicParsing -TimeoutSec 10
     if ($smokeResponse.StatusCode -eq 200) {
-        Write-Host "PASS: dashboard policy proxy smoke check returned HTTP 200." -ForegroundColor Green
+        Write-Host "PASS: tokenizer policy API proxy smoke check returned HTTP 200." -ForegroundColor Green
     } else {
-        Write-Host ("WARNING: dashboard policy proxy smoke check returned HTTP {0}." -f $smokeResponse.StatusCode) -ForegroundColor Yellow
+        Write-Host ("WARNING: tokenizer policy API proxy smoke check returned HTTP {0}." -f $smokeResponse.StatusCode) -ForegroundColor Yellow
     }
 } catch {
     $status = if ($_.Exception.Response) { [int]$_.Exception.Response.StatusCode } else { "no response" }
-    Write-Host ("WARNING: dashboard policy proxy smoke check failed with HTTP {0}. Servers remain running." -f $status) -ForegroundColor Yellow
+    Write-Host ("WARNING: tokenizer policy API proxy smoke check failed with HTTP {0}. Servers remain running." -f $status) -ForegroundColor Yellow
 }
 
 $ingestionSmoke = @{
@@ -129,40 +128,36 @@ try {
     $ingestResponse = Invoke-WebRequest -Uri "http://127.0.0.1:8010/api/ingestion/intercept" `
         -Method Post -ContentType "application/json" -Body $ingestionSmoke -UseBasicParsing -TimeoutSec 10
     if ($ingestResponse.StatusCode -eq 200) {
-        Write-Host "PASS: dashboard ingestion proxy smoke check returned HTTP 200." -ForegroundColor Green
+        Write-Host "PASS: tokenizer ingestion API proxy smoke check returned HTTP 200." -ForegroundColor Green
     } else {
-        Write-Host ("WARNING: dashboard ingestion proxy smoke check returned HTTP {0}." -f $ingestResponse.StatusCode) -ForegroundColor Yellow
+        Write-Host ("WARNING: tokenizer ingestion API proxy smoke check returned HTTP {0}." -f $ingestResponse.StatusCode) -ForegroundColor Yellow
     }
 } catch {
     $status = if ($_.Exception.Response) { [int]$_.Exception.Response.StatusCode } else { "no response" }
-    Write-Host ("WARNING: dashboard ingestion proxy smoke check failed with HTTP {0}. Servers remain running." -f $status) -ForegroundColor Yellow
+    Write-Host ("WARNING: tokenizer ingestion API proxy smoke check failed with HTTP {0}. Servers remain running." -f $status) -ForegroundColor Yellow
 }
 
 $pidData = @{
     ingestion_pid = $ingestionProcess.Id
     policy_pid = $policyProcess.Id
-    dashboard_pid = $dashboardProcess.Id
+    tokenizer_pid = $tokenizerProcess.Id
     repo_root = $repoRoot
     created_at = (Get-Date).ToString("o")
 }
 $pidData | ConvertTo-Json | Set-Content -LiteralPath $pidFile -Encoding UTF8
 
-if (-not $NoBrowser) {
-    Start-Process "http://127.0.0.1:8010/dashboard#/ingestion"
-}
-
 Write-Host ""
 Write-Host "LogiShield demo is running." -ForegroundColor Cyan
 Write-Host "Ingestion service: http://127.0.0.1:8001/health"
 Write-Host "Policy service:    http://127.0.0.1:8002/"
-Write-Host "Dashboard:         http://127.0.0.1:8010/dashboard#/ingestion"
+Write-Host "Tokenizer API:     http://127.0.0.1:8010/docs"
 Write-Host ("Ingestion PID:     {0}" -f $ingestionProcess.Id)
 Write-Host ("Policy PID:        {0}" -f $policyProcess.Id)
-Write-Host ("Dashboard PID:     {0}" -f $dashboardProcess.Id)
+Write-Host ("Tokenizer PID:     {0}" -f $tokenizerProcess.Id)
 Write-Host "Run scripts\stop_demo.ps1 to stop."
 
 Write-Host ""
-Write-Host "Running end-to-end smoke tests through the dashboard proxy..." -ForegroundColor Cyan
+Write-Host "Running end-to-end smoke tests through the tokenizer API proxy..." -ForegroundColor Cyan
 $smokePolicy = [ordered]@{
     policy_id = "smoke-1"
     subject = "Administrators"
