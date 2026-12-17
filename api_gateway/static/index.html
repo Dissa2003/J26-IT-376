@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0b1019">
+    <title>TransVerify | Research Console</title>
+    <link rel="stylesheet" href="/ui-assets/style.css?v=3">
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="/" aria-label="TransVerify research console home">
+          <span class="brand-mark">T</span>
+          <span><strong>TransVerify</strong><small>RESEARCH CONSOLE</small></span>
+        </a>
+
+        <div class="nav-caption">WORKSPACE</div>
+        <nav class="navigation" aria-label="Research console sections">
+          <button class="nav-item active" data-screen="system">
+            <span class="nav-icon">⌘</span><span>Whole system</span><span class="nav-arrow">›</span>
+          </button>
+          <button class="nav-item" data-screen="history">
+            <span class="nav-icon">◷</span><span>Request history</span><span class="nav-arrow">›</span>
+          </button>
+          <div class="nav-caption components-caption">COMPONENTS</div>
+          <button class="nav-item" data-screen="c1"><span class="component-code c1">C1</span><span>Ingestion</span><span class="nav-arrow">›</span></button>
+          <button class="nav-item" data-screen="c2"><span class="component-code c2">C2</span><span>Policy</span><span class="nav-arrow">›</span></button>
+          <button class="nav-item" data-screen="c3"><span class="component-code c3">C3</span><span>Tokenization &amp; grounding</span><span class="nav-arrow">›</span></button>
+          <button class="nav-item" data-screen="c4"><span class="component-code c4">C4</span><span>Verification engine</span><span class="nav-arrow">›</span></button>
+        </nav>
+
+        <div class="sidebar-bottom">
+          <div class="system-status"><span class="status-dot" id="sidebar-status-dot"></span><span id="sidebar-status">Checking services</span></div>
+          <div class="sidebar-foot">Local test interface<br>Requests stay in this environment</div>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div class="breadcrumbs"><span>Workspace</span><span class="crumb-divider">/</span><strong id="breadcrumb-current">Whole system</strong></div>
+          <button class="refresh-button" id="refresh-status" type="button"><span>↻</span> Check services</button>
+        </header>
+
+        <section class="screen active" id="screen-system">
+          <div class="page-heading">
+            <div class="eyebrow"><span class="eyebrow-line"></span> END-TO-END PLAYGROUND</div>
+            <h1>Test the whole system</h1>
+            <p>Send a sample request through the real gateway and inspect the decision made by the complete TransVerify pipeline.</p>
+          </div>
+
+          <div class="service-strip" id="service-strip" aria-live="polite">
+            <div class="service-loading">Checking component availability…</div>
+          </div>
+
+          <div class="workspace-grid">
+            <article class="panel request-panel">
+              <div class="panel-heading">
+                <div><span class="panel-kicker">REQUEST BUILDER</span><h2>Protected API request</h2></div>
+                <span class="method-pill" id="system-method-pill">GET</span>
+              </div>
+              <label class="field-label" for="system-scenario">Start with an example</label>
+              <select id="system-scenario" class="control">
+                <option value="order">Ordinary order lookup · expected to pass</option>
+                <option value="checkout">Clean checkout · PII masking example</option>
+                <option value="injection">Suspicious search · AI block example</option>
+              </select>
+              <div class="field-row">
+                <div class="method-field"><label class="field-label" for="system-method">Method</label>
+                  <select id="system-method" class="control"><option>GET</option><option>POST</option><option>PUT</option><option>DELETE</option></select>
+                </div>
+                <div class="path-field"><label class="field-label" for="system-path">Request path</label>
+                  <input id="system-path" class="control mono" type="text" value="/api/v2/orders/123" spellcheck="false">
+                </div>
+              </div>
+              <label class="field-label" for="system-body">JSON body</label>
+              <textarea id="system-body" class="code-editor" rows="10" spellcheck="false">{}</textarea>
+              <div class="request-note"><span class="info-icon">i</span> Uses the configured local gateway. No authentication token is sent by these examples.</div>
+              <button class="primary-button" id="run-system" type="button"><span>▶</span> Send request through system</button>
+            </article>
+
+            <article class="panel result-panel">
+              <div class="panel-heading">
+                <div><span class="panel-kicker">LIVE RESPONSE</span><h2>Pipeline result</h2></div>
+                <span class="response-state idle" id="system-response-state">READY</span>
+              </div>
+              <div class="result-meta" id="system-result-meta"><span>Choose an example and run it</span></div>
+              <div class="decision-card empty" id="system-decision">
+                <span class="decision-icon">◎</span>
+                <div><strong>Waiting for a request</strong><small>Your response and decision details will appear here.</small></div>
+              </div>
+              <div class="response-label"><span>RESPONSE BODY</span><span id="system-latency"></span></div>
+              <pre class="response-output" id="system-output">No response yet</pre>
+              <div class="response-hint">Decision headers include the final ALLOW / BLOCK result and event ID.</div>
+            </article>
+          </div>
+          <div class="flow-card">
+            <div class="flow-title"><span class="flow-pulse"></span> REQUEST PATH</div>
+            <div class="flow-steps">
+              <span><i class="flow-code">C1</i> Ingestion</span><b>→</b><span><i class="flow-code">C3</i> Grounding</span><b>→</b><span><i class="flow-code">C4</i> Verify</span><b>→</b><span class="flow-final">ALLOW or BLOCK</span>
+            </div>
+            <span class="flow-footnote">C2 publishes verified rules to the versioned cache used by C4</span>
+          </div>
+          <section class="trace-panel" id="system-trace" aria-live="polite">
+            <div class="panel-heading trace-heading">
+              <div><span class="panel-kicker">REQUEST WALKTHROUGH</span><h2>What happened to this request?</h2></div>
+              <span class="local-explanation-tag">LOCAL · AUDIT EVIDENCE</span>
+            </div>
+            <div class="incident-summary empty" id="trace-incident">
+              <strong id="trace-incident-title">Run a request to see why it was allowed or blocked</strong>
+              <p id="trace-incident-detail">The explanation uses the gateway's PII-free trace and rule evidence. No request data is sent to an external AI service.</p>
+            </div>
+            <div class="trace-lane-label">REQUEST DATA · C1 → C3 → C4</div>
+            <div class="trace-lane">
+              <article class="trace-step" id="trace-c1">
+                <div class="trace-step-heading"><span class="component-code c1">C1</span><strong>Ingestion</strong><small id="trace-c1-time">—</small></div>
+                <p id="trace-c1-detail">Receives the request, masks sensitive fields, and creates a typed context.</p>
+                <pre id="trace-c1-evidence">Waiting for a request trace</pre>
+              </article>
+              <span class="trace-arrow">→</span>
+              <article class="trace-step" id="trace-c3">
+                <div class="trace-step-heading"><span class="component-code c3">C3</span><strong>Grounding</strong><small id="trace-c3-time">—</small></div>
+                <p id="trace-c3-detail">Maps the typed context into bounded facts for policy evaluation.</p>
+                <pre id="trace-c3-evidence">Waiting for grounded facts</pre>
+              </article>
+              <span class="trace-arrow">→</span>
+              <article class="trace-step" id="trace-c4">
+                <div class="trace-step-heading"><span class="component-code c4">C4</span><strong>Verification</strong><small id="trace-c4-time">—</small></div>
+                <p id="trace-c4-detail">Checks whether the verified policy entails ALLOW; otherwise the AI decision stands.</p>
+                <pre id="trace-c4-evidence">Waiting for the verification result</pre>
+              </article>
+            </div>
+            <div class="trace-lane-label policy-lane-label">POLICY DISTRIBUTION · C2 → VERSIONED CACHE → C4</div>
+            <div class="policy-lane">
+              <article class="policy-step"><span class="component-code c2">C2</span><div><strong>Policy service</strong><small>Compiles and safety-checks the policy before publishing.</small></div></article>
+              <span class="trace-arrow">→</span>
+              <article class="policy-step"><span class="cache-icon">▤</span><div><strong>Versioned rule cache</strong><small id="trace-cache-detail">Stores the verified policy bundle for runtime checks.</small></div></article>
+              <span class="trace-arrow">→</span>
+              <article class="policy-step"><span class="component-code c4">C4</span><div><strong>Engine cache</strong><small id="trace-cache-version">The engine's loaded policy version will appear here.</small></div></article>
+            </div>
+            <div class="trace-disclaimer">C2 publishes policies separately; requests use the policy version already loaded by C4. Stage timings and facts below come from this request's audit trace.</div>
+          </section>
+        </section>
+
+        <section class="screen" id="screen-c1">
+          <div class="page-heading">
+            <div class="eyebrow"><span class="eyebrow-line"></span> COMPONENT TEST · C1</div>
+            <h1>Ingestion</h1>
+            <p>Capture a request, mask sensitive values, and inspect the typed context produced for downstream components.</p>
+          </div>
+          <div class="workspace-grid component-grid">
+            <article class="panel request-panel">
+              <div class="panel-heading"><div><span class="panel-kicker">C1 CAPTURE</span><h2>Request to ingest</h2></div><span class="component-code large c1">C1</span></div>
+              <label class="field-label" for="c1-scenario">Example payload</label>
+              <select id="c1-scenario" class="control"><option value="pii">Checkout with PII · masking demo</option><option value="suspicious">Checkout with suspicious input</option></select>
+              <div class="field-row">
+                <div class="method-field"><label class="field-label" for="c1-method">Method</label><select id="c1-method" class="control"><option>POST</option><option>GET</option><option>PUT</option></select></div>
+                <div class="path-field"><label class="field-label" for="c1-path">Request path</label><input id="c1-path" class="control mono" value="/api/v2/financial/orders/checkout" spellcheck="false"></div>
+              </div>
+              <label class="field-label" for="c1-score">Sample AI threat score <span class="field-hint">0.0–1.0</span></label>
+              <input id="c1-score" class="control score-input" type="number" min="0" max="1" step="0.01" value="0.94">
+              <label class="field-label" for="c1-body">Request JSON body</label>
+              <textarea id="c1-body" class="code-editor" rows="12" spellcheck="false"></textarea>
+              <div class="request-note"><span class="info-icon">i</span> The console creates a temporary event ID and tests C1 with unverified, anonymous claims.</div>
+              <button class="primary-button" id="run-c1" type="button"><span>▶</span> Run C1 capture</button>
+            </article>
+            <article class="panel result-panel">
+              <div class="panel-heading"><div><span class="panel-kicker">C1 OUTPUT</span><h2>Captured context</h2></div><span class="response-state idle" id="c1-response-state">READY</span></div>
+              <div class="result-meta" id="c1-result-meta"><span>Capture output will appear here</span></div>
+              <div class="explanation-box" id="c1-explanation" hidden><strong></strong><p></p></div>
+              <div class="output-callout"><strong>Inspect the result</strong><span>Look for <code>masked_body</code>, <code>masked</code>, the risk score, route template, and feature structure.</span></div>
+              <pre class="response-output tall" id="c1-output">No response yet</pre>
+            </article>
+          </div>
+        </section>
+
+        <section class="screen" id="screen-c2">
+          <div class="page-heading">
+            <div class="eyebrow"><span class="eyebrow-line"></span> COMPONENT TEST · C2</div>
+            <h1>Policy</h1>
+            <p>Compile a rule into the policy representation or run the policy's static safety checks before publication.</p>
+          </div>
+          <div class="workspace-grid component-grid">
+            <article class="panel request-panel">
+              <div class="panel-heading"><div><span class="panel-kicker">C2 POLICY TOOL</span><h2>Rule DSL</h2></div><span class="component-code large c2">C2</span></div>
+              <label class="field-label" for="c2-scenario">Example rule</label>
+              <select id="c2-scenario" class="control"><option value="valid">Eligible checkout rule · valid example</option><option value="invalid">Incomplete override rule · safety check example</option></select>
+              <label class="field-label" for="c2-operation">Test operation</label>
+              <select id="c2-operation" class="control"><option value="compile">Compile DSL</option><option value="verify">Verify safety constraints</option><option value="cache">Inspect cache → C4 sync</option></select>
+              <label class="field-label" for="c2-dsl">Policy rules</label>
+              <textarea id="c2-dsl" class="code-editor" rows="17" spellcheck="false"></textarea>
+              <div class="request-note"><span class="info-icon">i</span> Compile and verify are dry runs. Cache inspection is read-only and shows the active C2 version and C4's loaded version.</div>
+              <button class="primary-button" id="run-c2" type="button"><span>▶</span> Run policy test</button>
+            </article>
+            <article class="panel result-panel">
+              <div class="panel-heading"><div><span class="panel-kicker">C2 OUTPUT</span><h2>Policy result</h2></div><span class="response-state idle" id="c2-response-state">READY</span></div>
+              <div class="result-meta" id="c2-result-meta"><span>Compile output or safety findings will appear here</span></div>
+              <div class="explanation-box" id="c2-explanation" hidden><strong></strong><p></p></div>
+              <div class="policy-release-flow" aria-label="C2 policy distribution path">
+                <div class="release-flow-title">POLICY RELEASE PATH</div>
+                <div class="release-flow-steps">
+                  <div class="release-step"><span class="component-code c2">C2</span><div><strong>Verify &amp; publish</strong><small>Active policy service</small></div></div>
+                  <span class="release-arrow">→</span>
+                  <div class="release-step"><span class="cache-icon">▤</span><div><strong>Versioned cache</strong><small id="c2-cache-version">Inspect cache to load current version</small></div></div>
+                  <span class="release-arrow">→</span>
+                  <div class="release-step"><span class="component-code c4">C4</span><div><strong>Engine cache</strong><small id="c2-engine-version">Loaded policy version</small></div></div>
+                </div>
+                <div class="release-sync" id="c2-sync-state">A request uses the policy version already loaded by C4; it does not call C2 on the request path.</div>
+              </div>
+              <div class="output-callout"><strong>What to expect</strong><span>Compilation returns typed attributes and logic forms. Verification reports any blocking safety findings.</span></div>
+              <pre class="response-output tall" id="c2-output">No response yet</pre>
+            </article>
+          </div>
+        </section>
+
+        <section class="screen" id="screen-c3">
+          <div class="page-heading">
+            <div class="eyebrow"><span class="eyebrow-line"></span> COMPONENT TEST · C3</div>
+            <h1>Tokenization &amp; grounding</h1>
+            <p>Turn a typed C1 context into deterministic facts for verification, or explore the advisory alignment analysis.</p>
+          </div>
+          <div class="workspace-grid component-grid">
+            <article class="panel request-panel">
+              <div class="panel-heading"><div><span class="panel-kicker">C3 GROUNDING</span><h2>Unified context</h2></div><span class="component-code large c3">C3</span></div>
+              <label class="field-label" for="c3-scenario">Example context</label>
+              <select id="c3-scenario" class="control"><option value="vip">VIP checkout · known policy facts</option><option value="anonymous">Anonymous request · no trusted identity</option></select>
+              <label class="field-label" for="c3-operation">Test operation</label>
+              <select id="c3-operation" class="control"><option value="ground">Ground typed facts</option><option value="eta">Run advisory ETA analysis</option></select>
+              <label class="field-label" for="c3-context">UnifiedContext JSON</label>
+              <textarea id="c3-context" class="code-editor" rows="17" spellcheck="false"></textarea>
+              <div class="request-note"><span class="info-icon">i</span> The console wraps this context in C3's API request shape. ETA is advisory only and never decides ALLOW or BLOCK.</div>
+              <button class="primary-button" id="run-c3" type="button"><span>▶</span> Run grounding test</button>
+            </article>
+            <article class="panel result-panel">
+              <div class="panel-heading"><div><span class="panel-kicker">C3 OUTPUT</span><h2>Grounding result</h2></div><span class="response-state idle" id="c3-response-state">READY</span></div>
+              <div class="result-meta" id="c3-result-meta"><span>Grounded facts or advisory analysis will appear here</span></div>
+              <div class="explanation-box" id="c3-explanation" hidden><strong></strong><p></p></div>
+              <div class="output-callout"><strong>What to expect</strong><span>The grounding result contains the typed facts and bounded session history used by C4.</span></div>
+              <pre class="response-output tall" id="c3-output">No response yet</pre>
+            </article>
+          </div>
+        </section>
+
+        <section class="screen" id="screen-c4">
+          <div class="page-heading">
+            <div class="eyebrow"><span class="eyebrow-line"></span> COMPONENT TEST · C4</div>
+            <h1>Verification engine</h1>
+            <p>Submit grounded facts to the runtime verifier and inspect its decision, proof status, active rule version, and circuit state.</p>
+          </div>
+          <div class="workspace-grid component-grid">
+            <article class="panel request-panel">
+              <div class="panel-heading"><div><span class="panel-kicker">C4 RUNTIME CHECK</span><h2>Verification request</h2></div><span class="component-code large c4">C4</span></div>
+              <label class="field-label" for="c4-scenario">Example request</label>
+              <select id="c4-scenario" class="control"><option value="vip">VIP checkout · eligible facts</option><option value="risky">High request rate · should not override</option><option value="missing">Missing AI score · fail-safe path</option></select>
+              <label class="field-label" for="c4-request">Runtime verification JSON</label>
+              <textarea id="c4-request" class="code-editor" rows="19" spellcheck="false"></textarea>
+              <div class="request-note"><span class="info-icon">i</span> The engine uses its active verified rule bundle; rules cannot be supplied in this request.</div>
+              <button class="primary-button" id="run-c4" type="button"><span>▶</span> Run verification</button>
+            </article>
+            <article class="panel result-panel">
+              <div class="panel-heading"><div><span class="panel-kicker">C4 OUTPUT</span><h2>Verification result</h2></div><span class="response-state idle" id="c4-response-state">READY</span></div>
+              <div class="result-meta" id="c4-result-meta"><span>Decision and proof details will appear here</span></div>
+              <div class="explanation-box" id="c4-explanation" hidden><strong></strong><p></p></div>
+              <div class="decision-card empty" id="c4-decision"><span class="decision-icon">◎</span><div><strong>Waiting for verification</strong><small>Run an example to inspect the engine's result.</small></div></div>
+              <pre class="response-output tall" id="c4-output">No response yet</pre>
+            </article>
+          </div>
+        </section>
+
+        <section class="screen" id="screen-history">
+          <div class="page-heading">
+            <div class="eyebrow"><span class="eyebrow-line"></span> AUDIT TRAIL</div>
+            <h1>Request history</h1>
+            <p>Expand a recent request to see why it was allowed, blocked, or deferred, with the PII-free facts, proof result, and policy version used.</p>
+          </div>
+          <div class="history-toolbar">
+            <div class="history-note"><span class="status-dot online"></span><span>Recent gateway decisions · held in memory until the gateway restarts</span></div>
+            <button class="refresh-button" id="refresh-history" type="button"><span>↻</span> Refresh history</button>
+          </div>
+          <div class="history-totals" id="history-totals" aria-live="polite"></div>
+          <div class="history-list" id="history-list" aria-live="polite">
+            <div class="service-loading">Loading recent requests…</div>
+          </div>
+          <div class="history-privacy">Explanations are generated locally from the system's audit trace. Raw request bodies and credentials are not sent to an external model.</div>
+        </section>
+
+        <footer class="page-footer"><span>TransVerify · Research prototype</span><span>Local API testing console</span></footer>
+      </main>
+    </div>
+    <script src="/ui-assets/app.js?v=4" defer></script>
+  </body>
+</html>

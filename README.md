@@ -44,6 +44,9 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
+For complete startup instructions, including Docker and running C1–C4 individually, see
+[docs/RUNNING_THE_SYSTEM.md](docs/RUNNING_THE_SYSTEM.md).
+
 **Option 1: on this machine, no Docker.** In one terminal:
 
 ```powershell
@@ -58,6 +61,7 @@ python -m transverify.demo
 
 The services expose API endpoints only; interactive API documentation remains available at:
 
+- `http://127.0.0.1:8000/`: research console for whole-system and C1–C4 sample tests
 - `http://127.0.0.1:8000/docs`: gateway API
 - `http://127.0.0.1:8002/docs`: the policy API
 - `http://127.0.0.1:8010/docs`: the tokenizer API

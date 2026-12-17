@@ -11,7 +11,13 @@ htmlcov/
 .mypy_cache/
 .ruff_cache/
 .hypothesis/
+.ipynb_checkpoints/
+*.prof
 *.log
+*.pid
+*.db
+*.sqlite
+*.sqlite3
 
 # Build and packaging artifacts
 build/
@@ -21,6 +27,18 @@ dist/
 # Local operating-system files
 .DS_Store
 Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Editor and IDE files
+.idea/
+.vscode/*.code-workspace
+.vscode/*.local.json
+.vscode/settings.local.json
+!.vscode/settings.json
+*.swp
+*.swo
+*~
 
 # Generated modernization analysis artifacts
 .github/modernize/

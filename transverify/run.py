@@ -129,6 +129,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         version = wait_ready()
         print(f"\nTransVerify is running with rule version {version}.\n")
+        print("  Research console  http://127.0.0.1:8000/")
         print("  Protected API     http://127.0.0.1:8000/api/...")
         print("  Gateway API docs  http://127.0.0.1:8000/docs")
         print("  Policy API (C2)   http://127.0.0.1:8002/docs")
